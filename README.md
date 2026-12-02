@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/nearic-dark.svg">
+  <img src="assets/brand/nearic-light.svg" alt="Nearic" width="180">
+</picture>
+
 # Nearic UI
 
 Токены, атомарные React-компоненты и блоки для сенсорного экрана Nearic BOX 320 × 240. В каталоге можно сравнить живые состояния и собрать свою строку настройки. [Каталог BOX](https://hireminds.github.io/nearic-design-system/#box) · [Конструктор](https://hireminds.github.io/nearic-design-system/#box/builder) · [Storybook](https://hireminds.github.io/nearic-design-system/storybook/)
