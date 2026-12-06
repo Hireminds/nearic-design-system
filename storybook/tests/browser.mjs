@@ -6,6 +6,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { expect } from 'playwright/test';
 import * as box from '@nearic/ui-box';
+import * as core from '@nearic/ui-core';
 import { checkStaticCatalog } from './static-catalog.mjs';
 
 const directory = fileURLToPath(new URL('../../dist/', import.meta.url));
@@ -143,6 +144,10 @@ try {
   await hitArea.click({ position: { x: 2, y: bounds.height / 2 } });
   await expect(choice).toBeChecked();
   await page.setViewportSize({ width: 1280, height: 960 });
+  for (const name of ['select', 'checkbox']) {
+    await direct(`box-${name}--docs`, 'docs');
+    await expect(page.locator('pre').filter({ hasText: 'from' }).first()).toContainText('@nearic/ui-core');
+  }
 
   const components = Object.keys(box).filter(name => /^[A-Z]/.test(name));
   assert(components.includes('Card'), 'The BOX profile must export the reusable surface');
@@ -205,10 +210,11 @@ try {
   await page.goto(catalog);
   const items = await page.evaluate(() => ['atoms','components'].flatMap(section =>
     window.catalogData[section].map(({id,component}) => ({id,component,section}))));
-  assert.deepEqual(items.map(item => item.component).sort(), [...components].sort());
+  const catalogComponents = [...new Set([...components, ...Object.keys(core).filter(name => /^[A-Z]/.test(name))])];
+  assert.deepEqual(items.map(item => item.component).sort(), catalogComponents.sort());
   await checkStaticCatalog(browser, catalog, entries, items);
   const componentPages = page.locator('.nav-entries a[href$=".html"]');
-  await expect(componentPages).toHaveCount(components.length);
+  await expect(componentPages).toHaveCount(catalogComponents.length);
   const routes = await componentPages.evaluateAll(links => links.map(link => link.href));
   const catalogDocs = [];
   for (const route of routes) {
