@@ -27,7 +27,7 @@ function DecisionSample({initial, setDisabled, ...props}: DecisionActionsProps &
   }, [answer, props.disabled]);
 
   return <Stack>
-    <div ref={choices}><DecisionActions {...props} onDecision={choice => {
+    <div ref={choices} style={{width: "100%"}}><DecisionActions {...props} onDecision={choice => {
       moveFocus.current = true;
       setAnswer(choice);
       setDisabled(true);

@@ -115,6 +115,11 @@ try {
     await direct(story.id);
     const native = component === "VolumeControl" ? ".nr-volume canvas" : `[data-lvgl="${component}"]`;
     await expect(page.locator(native).first(), component + " renders through LVGL").toBeVisible();
+    if (component === 'DecisionActions') {
+      const pair = page.locator(native).first();
+      assert.ok(await pair.evaluate(row => row.offsetWidth === row.closest('.nr-stack').clientWidth),
+        'The choice pair uses the full sample width so both captions fit');
+    }
     await expect(page.locator('#storybook-root [data-family="box"][data-platform="box"]').first()).toBeVisible();
   }
 
