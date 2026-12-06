@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.16)
+project(box_preview C CXX ASM)
+set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "")
+set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "")
+set(CONFIG_LV_USE_THORVG_INTERNAL OFF CACHE BOOL "")
+set(LV_BUILD_CONF_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lv_conf.h" CACHE PATH "")
+include(FetchContent)
+FetchContent_Declare(lvgl GIT_REPOSITORY https://github.com/lvgl/lvgl.git
+    GIT_TAG v9.4.0 GIT_SHALLOW TRUE GIT_SUBMODULES "")
+FetchContent_MakeAvailable(lvgl)
+configure_file("${lvgl_SOURCE_DIR}/LICENCE.txt" "${CMAKE_BINARY_DIR}/LVGL-LICENSE" COPYONLY)
+add_executable(volume preview.c nearic_setup_bold.c ../volume.c)
+target_link_libraries(volume PRIVATE lvgl)
+target_include_directories(volume PRIVATE .. ../../dist/native)
+set_target_properties(volume PROPERTIES SUFFIX ".mjs")
+target_link_options(volume PRIVATE --no-entry -sMODULARIZE -sEXPORT_ES6 -sSINGLE_FILE
+    -sENVIRONMENT=web -sFILESYSTEM=0 -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8)

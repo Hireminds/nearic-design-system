@@ -7,7 +7,7 @@ for (const [name, stylesheet] of [['ui-core', 'styles.css'], ['ui-box', 'pattern
   await build({
     entryPoints: [directory + '/index.tsx'], outfile: directory + '/dist/index.js',
     bundle: true, format: 'esm', target: 'es2022', jsx: 'automatic',
-    external: ['react', 'react/jsx-runtime', '@nearic/ui-core'],
+    external: ['./volume.mjs', 'react', 'react/jsx-runtime', '@nearic/ui-core'],
   });
   await rename(directory + '/dist/index.css', directory + '/dist/' + stylesheet);
   execFileSync('tsc', ['-p', directory + '/tsconfig.build.json'], {stdio:'inherit'});

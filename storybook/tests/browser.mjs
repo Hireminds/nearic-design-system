@@ -232,9 +232,29 @@ try {
 
   await page.goto(catalog + '?lang=en#box/components/box-volume');
   const volume = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const frame = volume.locator('canvas');
+  await expect(frame).toBeVisible();
+  const pixels = () => frame.evaluate(canvas => {
+    const context = canvas.getContext('2d');
+    const row = context.getImageData(0, 63, canvas.width, 1).data;
+    const accent = getComputedStyle(canvas).getPropertyValue('--colors-accent').trim();
+    let filled = 0;
+    for (let i = 0; i < row.length; i += 4) {
+      const rgb = (row[i] << 16) | (row[i + 1] << 8) | row[i + 2];
+      if (rgb === Number.parseInt(accent.slice(1), 16)) filled++;
+    }
+    return filled;
+  });
+  await expect.poll(pixels).toBeGreaterThan(0);
+  const initialFill = await pixels();
   await volume.getByRole('button', { name: 'Прибавить громкость' }).click();
   const level = volume.getByRole('slider', { name: 'Level', exact: true });
   await expect(level).toHaveValue('70');
+  await expect.poll(pixels).toBeGreaterThan(initialFill);
+  await level.press('End');
+  await expect(volume.getByRole('button', { name: 'Прибавить громкость' })).toBeDisabled();
+  await volume.getByRole('button', { name: 'Убавить громкость' }).press('Enter');
+  await expect(level).toHaveValue('90');
   await level.press('Home');
   await level.press('ArrowRight');
   await expect(volume.locator('.nr-volume output')).toHaveText('1%');
@@ -246,6 +266,7 @@ try {
   await expect(page.locator('.nearic-demo-layout')).toHaveCount(0);
   const card = page.locator('.nr-card.nr-volume');
   await expect(card).toBeVisible();
+  await expect(card.locator('canvas')).toBeVisible();
   for (const button of await card.getByRole('button').all()) {
     const bounds = await button.boundingBox();
     assert(bounds && bounds.height >= 44 && bounds.width >= 44);

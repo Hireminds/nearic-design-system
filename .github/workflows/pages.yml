@@ -17,6 +17,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Install Emscripten for BOX previews
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: emscripten-core/emsdk
+          ref: 6f5f24bb9f054458008a460357f4c012f5808513
+          path: .emsdk
+          persist-credentials: false
+      - run: |
+          .emsdk/emsdk install 3.1.74
+          .emsdk/emsdk activate 3.1.74
+          echo "$PWD/.emsdk/upstream/emscripten" >> "$GITHUB_PATH"
+          echo "EM_CONFIG=$PWD/.emsdk/.emscripten" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run verify
       - name: Install Chromium for component checks

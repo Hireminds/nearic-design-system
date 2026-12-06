@@ -2,6 +2,7 @@
 import json
 from token_registry import BASE, OVERRIDES, ROOT, css, profiles, read
 import shutil
+from box_native import export_native
 
 OUT = ROOT / "dist"
 if OUT.exists():
@@ -55,6 +56,7 @@ for package in ("tokens", "ui-core", "ui-box"):
     target.mkdir()
 base_dir = ROOT / "packages/tokens/dist"
 box_dir = ROOT / "packages/ui-box/dist"
+export_native(box, box_dir)
 base_css = css(registry["base"], ":root")
 overrides_css = css(read(OVERRIDES["box"]), '[data-family="box"]')
 (base_dir / "tokens.css").write_text(base_css)
