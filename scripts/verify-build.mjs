@@ -52,7 +52,9 @@ const allowed = {
     'dist/src/classNames.d.ts','dist/src/input.d.ts','dist/src/layout.d.ts',...declarationFiles(coreComponents),
   ],
   'ui-box': ['dist/index.js','dist/index.d.ts','dist/styles.css','dist/overrides.css','dist/overrides.json',
-    'dist/volume.mjs','dist/native/volume.c','dist/native/volume.h','dist/native/box_tokens.h','dist/native/FONT-LICENSE','dist/native/LVGL-LICENSE',
+    ...['label','body','heading','control','title'].map(role => 'dist/native/box_font_' + role + '.c'),
+    'dist/native/box_ui.c','dist/native/box_ui.h','dist/native/box_icons.inc',
+    'dist/box.mjs','dist/native/volume.c','dist/native/volume.h','dist/native/box_tokens.h','dist/native/FONT-LICENSE','dist/native/LVGL-LICENSE',
     'dist/patterns.css','dist/tokens.css','dist/tokens.json',...declarationFiles(boxComponents)],
 };
 const archives = {};

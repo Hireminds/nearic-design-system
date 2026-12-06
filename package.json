@@ -15,9 +15,11 @@
     "build:catalog": "npm run check:tokens && npm run build:package && npm run typecheck && npm run props --workspace @nearic/box-storybook && node scripts/build-catalog.mjs"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "@types/react": "19.2.15",
     "@types/react-dom": "19.2.3",
     "esbuild": "0.28.0",
+    "lv_font_conv": "1.5.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "typescript": "5.9.3"

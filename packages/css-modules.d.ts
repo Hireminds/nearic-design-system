@@ -3,11 +3,11 @@ declare module '*.module.css' {
   export default classes;
 }
 
-declare module '*volume.mjs' {
-  export interface VolumeModule {
+declare module '*box.mjs' {
+  export interface BoxModule {
     HEAPU8: Uint8Array;
     ccall(name: string, result: 'number', types: string[], args: (string | number)[]): number;
     _change(level: number, step: number, disabled: number, direction: number): number;
   }
-  export default function createVolume(): Promise<VolumeModule>;
+  export default function createBox(): Promise<BoxModule>;
 }

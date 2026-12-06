@@ -22,6 +22,6 @@ def export_native(box, directory: Path):
             lines.append(f"#define {name} {literal}")
     (target / "box_tokens.h").write_text("\n".join(lines) + "\n")
     source = directory.parent / "native"
-    for name in ("volume.c", "volume.h"):
+    for name in ("volume.c", "volume.h", "box_ui.c", "box_ui.h"):
         shutil.copyfile(source / name, target / name)
     shutil.copyfile(source / "web/LICENSE", target / "FONT-LICENSE")

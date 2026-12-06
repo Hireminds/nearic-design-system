@@ -22,3 +22,9 @@
 @media (forced-colors: active) {
   .frame { display: none; }
 }
+@media screen and (forced-colors: none) {
+  .root:has(.frame) button:focus-visible {
+    background: transparent;
+  }
+  .root:has(.frame) button:focus-visible svg { opacity: 0; }
+}

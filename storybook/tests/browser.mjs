@@ -24,36 +24,37 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404).end(); }
 });
 
-// A pill has circular ends with a straight middle. 50% on an oblong track
-// instead produces an ellipse whose horizontal and vertical radii differ.
-function radiusInPixels(raw, width, height) {
-  const [x, y = x] = raw.split(/\s+/);
-  const length = (token, basis) => parseFloat(token) * (token.endsWith('%') ? basis / 100 : 1);
-  const rx = length(x, width), ry = length(y, height);
-  const clamp = Math.min(1, width / (2 * rx), height / (2 * ry));
-  return [rx * clamp, ry * clamp];
-}
-
+// Inspect the actual LVGL pixels, including the transparent touch padding.
 async function checkSwitchShape(control) {
-  const measure = await control.evaluate(input => {
-    const style = getComputedStyle(input), rail = getComputedStyle(input, '::before'), knob = getComputedStyle(input, '::after');
-    const bounds = input.getBoundingClientRect();
+  await expect(control).toHaveAttribute('data-lvgl', 'Switch');
+  const measure = await control.evaluate(async input => {
+    const style = getComputedStyle(input);
+    const image = new Image();
+    image.src = style.backgroundImage.slice(5, -2);
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const pixel = (x,y) => [...ctx.getImageData(x,y,1,1).data];
+    const mid = Math.floor(image.height / 2);
+    const track = pixel(input.checked ? 13 : image.width - 13, mid);
+    const thumb = [];
+    for (let x = 0; x < image.width; x++) {
+      const p = pixel(x, mid);
+      if (p[3] > 240 && Math.abs(p[0] - track[0]) > 50) thumb.push(x);
+    }
     return {
-      hitWidth: bounds.width, hitHeight: bounds.height, opacity: Number(style.opacity),
-      railWidth: parseFloat(rail.width), railHeight: parseFloat(rail.height), railLeft: parseFloat(rail.left), railRight: parseFloat(rail.right),
-      railRadius: rail.borderTopLeftRadius,
-      thumbWidth: parseFloat(knob.width), thumbHeight: parseFloat(knob.height), thumbRadius: knob.borderTopLeftRadius,
-      thumbLeft: parseFloat(knob.left), thumbRight: parseFloat(knob.right), trackColor: rail.backgroundColor,
+      hitWidth: input.offsetWidth, hitHeight: input.offsetHeight, opacity: Number(style.opacity),
+      trackColor: track.join(','), thumbWidth: thumb.length, thumbLeft: thumb[0],
+      thumbRight: image.width - thumb.at(-1) - 1,
+      corner: pixel(2, mid - 12)[3], edge: pixel(2, mid)[3],
     };
   });
-  const { hitWidth, hitHeight, railWidth, railHeight, railRadius, thumbWidth, thumbHeight } = measure;
-  assert(hitWidth >= 44 && hitHeight >= 44, 'Switch hit target must be at least 44 × 44 CSS px');
-  assert(railWidth > railHeight && railHeight > thumbHeight, 'Rail must enclose the thumb and allow travel');
-  const [rx, ry] = radiusInPixels(railRadius, railWidth, railHeight);
-  assert(Math.abs(rx - ry) < 0.5 && Math.abs(ry - railHeight / 2) < 0.5,
-    'Switch rail must have circular capsule ends; got ' + railWidth + ' × ' + railHeight + ' px with radius ' + railRadius);
-  assert.equal(thumbWidth, 20); assert.equal(thumbHeight, 20);
-  assert.deepEqual(radiusInPixels(measure.thumbRadius, thumbWidth, thumbHeight), [10, 10]);
+  assert(measure.hitWidth >= 44 && measure.hitHeight >= 44);
+  assert(measure.corner < 20 && measure.edge > 240, 'Rounded rail ends');
+  assert(Math.abs(measure.thumbWidth - 20) <= 2, JSON.stringify(measure));
   return measure;
 }
 
@@ -112,8 +113,18 @@ try {
     await expect(page.getByRole('heading', { name: 'Пример TSX' })).toBeVisible();
     await expect(page.locator('pre').filter({ hasText: 'from' }).first()).toContainText('@nearic/ui-box');
     await direct(story.id);
+    const native = component === "VolumeControl" ? ".nr-volume canvas" : `[data-lvgl="${component}"]`;
+    await expect(page.locator(native).first(), component + " renders through LVGL").toBeVisible();
     await expect(page.locator('#storybook-root [data-family="box"][data-platform="box"]').first()).toBeVisible();
   }
+
+  await direct('box-progress--indeterminate');
+  const progress = page.locator('[data-lvgl="Progress"]');
+  await expect(progress).toBeVisible();
+  const unknown = await progress.evaluate(el => getComputedStyle(el).backgroundImage);
+  await direct('box-progress--empty');
+  await expect(progress).toBeVisible();
+  assert.notEqual(await progress.evaluate(el => getComputedStyle(el).backgroundImage), unknown);
 
   await page.goto(catalog);
   const items = await page.evaluate(() => ['atoms','components'].flatMap(section =>
@@ -149,7 +160,10 @@ try {
   await expect(lock).not.toBeChecked();
   await expect(slider).toBeEnabled();
   await slider.focus();
+  await expect(slider).toHaveAttribute('data-lvgl', 'Slider');
+  const previousFrame = await slider.evaluate(el => getComputedStyle(el).backgroundImage);
   await slider.press('ArrowRight');
+  await expect.poll(() => slider.evaluate(el => getComputedStyle(el).backgroundImage)).not.toBe(previousFrame);
   await expect(sliderControl).toHaveValue('65');
   await sliderControl.press('Home');
   await expect(slider).toHaveValue('0');

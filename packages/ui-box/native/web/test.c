@@ -1,0 +1,69 @@
+// Exercise the distributed C sources without React or browser input.
+#include "box_ui.h"
+#include "volume.h"
+#include <stdio.h>
+#include <string.h>
+
+#define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "Failed: %s\n", #expr); return 1; } } while (0)
+
+static void count(lv_event_t *event)
+{
+    int *calls = lv_event_get_user_data(event);
+    (*calls)++;
+}
+
+static void adjust(int delta, void *user)
+{
+    *(int *)user += delta;
+}
+
+int main(void)
+{
+    lv_init();
+    lv_display_create(320, 240);
+    const lv_font_t *font = LV_FONT_DEFAULT;
+    lv_obj_t *screen = lv_screen_active();
+    for (int pass = 0; pass < 32; pass++) {
+        lv_obj_t *stack = box_stack(screen);
+        lv_obj_set_width(stack, 296);
+        lv_obj_t *network = box_network(stack, "Home", pass % 2, font, font);
+        lv_obj_t *ssid = lv_obj_get_child(network, 2);
+        CHECK(!strcmp(lv_label_get_text(ssid), pass % 2 ? "Home" : "Вне сети"));
+        CHECK(!box_icon(stack, "missing", BOX_SMALL, 0));
+        CHECK(box_icon(stack, "wifi", BOX_REGULAR, BOX_COLORS_NETWORK));
+        int yes = 0, no = 0;
+        box_decisions_t pair = box_decisions(stack, font, "Later", "Start", BOX_SECONDARY, BOX_PRIMARY);
+        lv_obj_add_event_cb(pair.primary, count, LV_EVENT_CLICKED, &yes);
+        lv_obj_add_event_cb(pair.secondary, count, LV_EVENT_CLICKED, &no);
+        lv_obj_update_layout(stack);
+        CHECK(lv_obj_get_width(pair.primary) > lv_obj_get_width(pair.secondary));
+        CHECK(lv_obj_get_height(pair.primary) >= 44 && lv_obj_get_width(pair.secondary) >= 44);
+        lv_obj_send_event(pair.primary, LV_EVENT_CLICKED, NULL);
+        CHECK(yes == 1 && no == 0);
+        lv_obj_send_event(pair.secondary, LV_EVENT_CLICKED, NULL);
+        CHECK(yes == 1 && no == 1);
+        lv_obj_t *toggle = box_switch(stack, true);
+        CHECK(lv_obj_has_state(toggle, LV_STATE_CHECKED));
+        CHECK(!box_slider(stack, 0, 0));
+        lv_obj_t *slider = box_slider(stack, 5, 9);
+        CHECK(lv_slider_get_value(slider) == 5);
+        lv_obj_add_event_cb(slider, count, LV_EVENT_VALUE_CHANGED, &yes);
+        lv_slider_set_value(slider, 2, LV_ANIM_OFF);
+        CHECK(lv_slider_get_value(slider) == 2 && yes == 1);
+        CHECK(lv_bar_get_value(box_progress(stack, 100, -1)) == 0);
+        lv_obj_t *unknown = box_progress(stack, 0, 0);
+        CHECK(lv_bar_get_start_value(unknown) < lv_bar_get_value(unknown));
+        CHECK(box_status(stack, "Online", font, BOX_COLORS_SUCCESS));
+        CHECK(box_link(stack, "Details", font));
+        box_volume_t volume;
+        int delta = 0;
+        box_volume_create(&volume, stack, font, adjust, &delta);
+        box_volume_set(&volume, 0, 5, false);
+        lv_obj_send_event(volume.down, LV_EVENT_CLICKED, NULL);
+        lv_obj_send_event(volume.up, LV_EVENT_CLICKED, NULL);
+        CHECK(delta == 5);
+        lv_obj_delete(stack);
+    }
+    puts("BOX native component checks passed");
+    return 0;
+}
