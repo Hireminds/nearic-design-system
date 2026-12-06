@@ -8,6 +8,7 @@
 .rail :global(.nr-progress) { flex: 1; }
 .root { position: relative; }
 .frame {
+  image-rendering: pixelated;
   position: absolute;
   inset: 0;
   width: 100%;

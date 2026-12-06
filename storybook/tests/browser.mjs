@@ -234,6 +234,7 @@ try {
   const volume = page.locator('[data-nearic-live][data-live-ready="true"]');
   const frame = volume.locator('canvas');
   await expect(frame).toBeVisible();
+  await expect(frame).toHaveCSS('image-rendering', 'pixelated');
   const pixels = () => frame.evaluate(canvas => {
     const context = canvas.getContext('2d');
     const row = context.getImageData(0, 63, canvas.width, 1).data;
