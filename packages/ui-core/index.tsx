@@ -11,3 +11,5 @@ export * from './src/Link/index.js';
 export * from './src/Row/index.js';
 export * from './src/Stack/index.js';
 export * from './src/Card/index.js';
+export * from './src/Select/index.js';
+export * from './src/Checkbox/index.js';

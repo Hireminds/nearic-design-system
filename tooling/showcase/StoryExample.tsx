@@ -105,7 +105,7 @@ export function createExamples(csf: CsfModule, config: Config) {
       host.dispatchEvent(new CustomEvent('nearic:story-selected', { detail: selected.id, bubbles: true }));
       if (requestedFocus.current) {
         requestedFocus.current = false;
-        stage.current?.querySelector<HTMLElement>('[data-nearic-focus-target] :is(button,input,a[href])')?.focus({ focusVisible: true } as FocusOptions);
+        stage.current?.querySelector<HTMLElement>('[data-nearic-focus-target] :is(button,input,select,a[href])')?.focus({ focusVisible: true } as FocusOptions);
       }
     }, [host, selected.id, selected.revision]);
 

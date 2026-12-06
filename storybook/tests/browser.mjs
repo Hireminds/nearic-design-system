@@ -101,6 +101,49 @@ try {
   const index = await (await fetch(base + 'index.json')).json();
   const entries = Object.values(index.entries);
 
+  await page.setViewportSize({ width: 320, height: 740 });
+  await direct('box-select--long-label');
+  const version = page.getByRole('combobox', { name: 'Версия' });
+  await expect(version).toHaveValue('current');
+  assert(await version.evaluate(control => {
+    const field = control.getBoundingClientRect();
+    const arrow = control.nextElementSibling.getBoundingClientRect();
+    const style = getComputedStyle(control);
+    return field.height >= 44 && field.right <= window.innerWidth &&
+      arrow.right < field.right && Number.parseFloat(style.paddingInlineEnd) > arrow.width;
+  }));
+  await page.keyboard.press('Tab');
+  await expect(version).toBeFocused();
+  assert(await version.evaluate(control => control.matches(':focus-visible')));
+  await version.press('ArrowDown');
+  await expect(version).toHaveValue('previous');
+  await expect(version.locator('option[value="unavailable"]')).toBeDisabled();
+  await direct('box-select--disabled');
+  await expect(version).toBeDisabled();
+  await direct('box-select--focus');
+  await page.getByRole('button', { name: 'Показать фокус' }).click();
+  await expect(version).toBeFocused();
+
+  await direct('box-checkbox--mixed');
+  const choice = page.getByRole('checkbox', { name: 'Выбрать группу' });
+  await expect(choice).toHaveAttribute('aria-checked', 'mixed');
+  assert(await choice.evaluate(control => control.indeterminate && !control.checked));
+  await page.keyboard.press('Tab');
+  await expect(choice).toBeFocused();
+  assert(await choice.evaluate(control => getComputedStyle(control.closest('label')).outlineStyle === 'solid'));
+  await choice.press('Space');
+  await expect(choice).toBeChecked();
+  assert(await choice.evaluate(control => !control.indeterminate));
+  await direct('box-checkbox--disabled');
+  await expect(choice).toBeDisabled();
+  await direct('box-checkbox--hidden-label');
+  const hitArea = choice.locator('..');
+  const bounds = await hitArea.boundingBox();
+  assert(bounds && bounds.width >= 44 && bounds.height >= 44);
+  await hitArea.click({ position: { x: 2, y: bounds.height / 2 } });
+  await expect(choice).toBeChecked();
+  await page.setViewportSize({ width: 1280, height: 960 });
+
   const components = Object.keys(box).filter(name => /^[A-Z]/.test(name));
   assert(components.includes('Card'), 'The BOX profile must export the reusable surface');
   for (const component of components) {

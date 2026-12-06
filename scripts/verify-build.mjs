@@ -38,7 +38,7 @@ for (const name of ['index.html', 'iframe.html', 'index.json']) {
 // Only package entry points, component declarations and exact bundled siblings ship.
 const coreComponents = [
   'Icon', 'Text', 'Button', 'IconButton', 'Switch', 'Slider', 'Progress', 'StatusIndicator',
-  'Link', 'Row', 'Stack', 'Card',
+  'Link', 'Row', 'Stack', 'Card', 'Select', 'Checkbox',
 ];
 const boxComponents = ['NetworkRow', 'VolumeControl', 'DecisionActions'];
 const declarationFiles = names => names.flatMap(name => [
@@ -90,7 +90,7 @@ for (const group of Object.keys(resolved)) {
   assert.deepEqual(resolved[group],{...base[group], ...patch[group]});
 }
 const coreExports = [...coreComponents, 'iconNames'];
-const boxExports = [...coreExports, ...boxComponents];
+const boxExports = [...coreExports.filter(name => name !== 'Select' && name !== 'Checkbox'), ...boxComponents];
 const typescript = path.resolve('node_modules/.bin/tsc');
 
 async function consumer(name, selected, reactArchive) {
@@ -121,7 +121,16 @@ async function consumer(name, selected, reactArchive) {
       const entry = isBox ? '@nearic/ui-box' : '@nearic/ui-core';
       const example = isBox
         ? "import { VolumeControl, Stack } from '@nearic/ui-box'; export const e=<Stack data-family='box'><VolumeControl value={60} onChange={v=>v.toFixed()}/></Stack>;"
-        : "import { Switch, Icon } from '@nearic/ui-core'; export const e=<><Switch label='Sound' defaultChecked/><Icon name='wifi'/></>;";
+        : `import { Switch, Icon, Select, Checkbox } from '@nearic/ui-core';
+          export const e=<><Switch label='Sound' defaultChecked/><Icon name='wifi'/>
+            <Select label="Version" options={[{value:'stable',label:'Stable'}]} defaultValue="stable" />
+            <Checkbox label="Include" checked={false} indeterminate onChange={event=>event.currentTarget.checked} />
+          </>;
+          // @ts-expect-error Select takes either value or defaultValue.
+          <Select label="Version" options={[]} value="a" defaultValue="b" />;
+          // @ts-expect-error Checkbox requires controlled state.
+          <Checkbox label="Include" />;
+        `;
       const inputContract = `
         import { Slider, Switch as Toggle } from '${entry}';
         <Toggle label="Notifications" name="notifications" value="on" defaultChecked />;

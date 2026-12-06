@@ -14,7 +14,12 @@ function native<T extends HTMLElement | SVGSVGElement, P extends object>(
   return wrapped;
 }
 
-export * from '@nearic/ui-core';
+export {
+  iconNames, type ButtonProps, type ButtonVariant, type CardProps, type IconButtonProps,
+  type IconName, type IconProps, type LayoutProps, type LinkProps, type ProgressProps,
+  type SliderProps, type StatusIndicatorProps, type SwitchProps, type TextProps,
+  type TextVariant, type Tone,
+} from '@nearic/ui-core';
 export * from './src/DecisionActions/index.js';
 export * from './src/NetworkRow/index.js';
 export * from './src/VolumeControl/index.js';
