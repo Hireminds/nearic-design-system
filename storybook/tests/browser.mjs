@@ -123,6 +123,34 @@ try {
     await expect(page.locator('#storybook-root [data-family="box"][data-platform="box"]').first()).toBeVisible();
   }
 
+  for (const state of ['online', 'offline']) {
+    await direct('box-statusindicator--' + state);
+    const status = page.locator('[data-lvgl="StatusIndicator"]').first();
+    await expect(status).toBeVisible();
+    const width = await status.evaluate(el => el.offsetWidth);
+    await page.addStyleTag({ content: '.nr-status .nr-text { font: 10px Arial !important; }' });
+    const bounds = await status.evaluate(async el => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const image = new Image();
+      image.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+      const ink = [];
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i]) ink.push(Math.floor(i / 4) % image.width);
+      }
+      return { width: el.offsetWidth, left: Math.min(...ink), right: Math.max(...ink) };
+    });
+    assert.equal(bounds.width, width, 'Browser fonts must not shrink the LVGL status');
+    assert.ok(bounds.left > 0 && bounds.right < width - 1 && bounds.right > width / 2,
+      'Both the dot and the last glyph fit inside the frame');
+  }
+
   await direct('box-progress--indeterminate');
   const progress = page.locator('[data-lvgl="Progress"]');
   await expect(progress).toBeVisible();

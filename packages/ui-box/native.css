@@ -1,4 +1,13 @@
 @media screen and (forced-colors: none) {
+  [data-box-status] {
+    inline-size: var(--box-status-width);
+    max-inline-size: 100%;
+    min-block-size: var(--box-status-height);
+  }
+  [data-lvgl=StatusIndicator] {
+    white-space: nowrap;
+    overflow: hidden;
+  }
   [data-box-sizing] {
     display: inline-block;
     inline-size: min(100%, var(--box-width));

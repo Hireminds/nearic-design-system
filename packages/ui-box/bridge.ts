@@ -93,8 +93,20 @@ function draw(module: BoxModule, el: HTMLElement | SVGSVGElement, kind: string) 
 
   if ((kind === 'Text' && !text) || !supportsText(text + extra)) {
     delete el.dataset.boxSizing;
+    delete el.dataset.boxStatus;
     delete el.dataset.lvgl;
     return;
+  }
+  if (kind === 'StatusIndicator') {
+    // Leave two clear pixels on each side, including glyph overhang.
+    const width = call('status_width', text) + 4;
+    set('status-width', width + 'px');
+    set('status-height', call('measure', 'label', text, 0x7fff) + 'px');
+    el.dataset.boxStatus = '';
+    if (el.clientWidth < width) {
+      delete el.dataset.lvgl;
+      return;
+    }
   }
   if (kind === 'Text') {
     set('width', call('measure', style, text, 0) + 'px');

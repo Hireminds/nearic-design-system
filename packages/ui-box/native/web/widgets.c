@@ -30,6 +30,17 @@ int measure(const char *role, const char *text, int width)
     return width > 0 ? size.y : size.x;
 }
 
+// Measure the complete native row, including the dot and its gap. Browser
+// font metrics can be narrower than the glyphs in the embedded font.
+EMSCRIPTEN_KEEPALIVE
+int status_width(const char *text)
+{
+    lv_obj_t *root = begin_frame(1, 1);
+    lv_obj_t *status = box_status(root, text, &box_font_label, BOX_COLORS_MUTED);
+    lv_obj_update_layout(status);
+    return lv_obj_get_width(status);
+}
+
 static int secondary_width;
 
 EMSCRIPTEN_KEEPALIVE
