@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 
 function viewSignature(root) {
-  const attributes = ['aria-label', 'aria-hidden', 'type', 'data-variant', 'data-size', 'data-tone', 'data-muted', 'href', 'min', 'max', 'step', 'd'];
+  const attributes = ['aria-label', 'aria-hidden', 'aria-checked', 'type', 'data-variant', 'data-size', 'data-tone', 'data-muted', 'href', 'min', 'max', 'step', 'd'];
   return {
     text: root.textContent.trim(),
-    elements: [...root.querySelectorAll('button,input,progress,a,svg,path,[data-variant],[data-tone]')].map(node => [
+    elements: [...root.querySelectorAll('button,input,select,option,progress,a,svg,path,[data-variant],[data-tone]')].map(node => [
       node.localName, ...attributes.map(attr => node.getAttribute(attr)), node.disabled, node.checked, node.value,
     ]),
   };
@@ -31,6 +31,20 @@ async function checkEdit(component, live) {
     await expect(stage.getByRole('slider')).toHaveValue('100');
     await stage.getByRole('slider').press('Home');
     await expect(fields.getByRole('slider')).toHaveValue('0');
+  } else if (component === 'Select') {
+    const control = fields.getByRole('combobox', {name:'Значение', exact:true});
+    const example = stage.getByRole('combobox');
+    await control.selectOption('previous');
+    await expect(example).toHaveValue('previous');
+    await example.selectOption('current');
+    await expect(control).toHaveValue('current');
+  } else if (component === 'Checkbox') {
+    const control = fields.getByRole('switch', {name:'Выбран', exact:true});
+    const example = stage.getByRole('checkbox');
+    await control.press('Space');
+    await expect(example).toBeChecked();
+    await example.press('Space');
+    await expect(control).not.toBeChecked();
   } else if (component === 'Switch') {
     const control = fields.getByRole('switch', {name:'Включён', exact:true});
     await control.press('Space');
