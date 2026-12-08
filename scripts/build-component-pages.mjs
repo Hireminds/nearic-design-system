@@ -20,7 +20,7 @@ function pageContent(item, record, lang) {
     <figure data-state="${escape(name)}">
       <figcaption><button type="button" data-select-story="${escape(id)}" aria-pressed="${id === primaryId}" disabled>${escape(name)}</button>
       <a href="./storybook/?path=/story/${encodeURIComponent(id)}" aria-label="${escape(name)} в Storybook">Storybook</a></figcaption>
-      <div class="story-snapshot" inert><div class="box-example">${htmlByLocale[lang]}</div></div>
+      <div class="story-snapshot" data-snapshot-story="${escape(id)}" inert><div class="box-example">${htmlByLocale[lang]}</div></div>
     </figure>`).join('');
   const usage = item.usage.split(/\n\s*\n/).map(text => '<p>' + escape(text) + '</p>').join('');
   const parts = (item.uses || []).map(id => {

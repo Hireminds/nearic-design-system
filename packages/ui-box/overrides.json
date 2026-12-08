@@ -10,7 +10,8 @@
     "track": "#4b5050",
     "accent-surface": "#203d36",
     "focus": "#b6f7e5",
-    "text-secondary": "#c5c7ca"
+    "text-secondary": "#c5c7ca",
+    "message-sent": "#006dbf"
   },
   "type": {
     "title": "30px",

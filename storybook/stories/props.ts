@@ -1,4 +1,4 @@
-import { iconNames, type ButtonVariant, type IconProps, type StatusIndicatorProps, type TextVariant, type Tone } from '@nearic/ui-box';
+import { iconNames, type ActivityDotsTone, type BadgeTone, type ButtonVariant, type IconProps, type StatusIndicatorProps, type TextVariant, type Tone } from '@nearic/ui-box';
 
 type Kind = 'boolean' | 'number' | 'string' | 'function' | 'other';
 
@@ -40,7 +40,7 @@ export const className = stringProp('Дополнительный класс к�
 export const label = stringProp('Доступное имя, которое озвучивает программа чтения с экрана.', true);
 export const onClick = callback('Срабатывает при активации мышью, касанием или клавиатурой.', 'MouseEventHandler<HTMLButtonElement>');
 export const changeInput = callback('После изменения прочитайте новое значение из event.currentTarget.', 'ChangeEventHandler<HTMLInputElement>');
-export const variantOptions = ['primary', 'secondary', 'quiet', 'destructive'] as const satisfies readonly ButtonVariant[];
+export const variantOptions = ['primary', 'secondary', 'tinted', 'quiet', 'destructive'] as const satisfies readonly ButtonVariant[];
 export const variantProp = (initial: ButtonVariant) => choice(variantOptions, 'Визуальный приоритет действия.', initial);
 export const buttonType = choice(['button', 'submit', 'reset'], 'Поведение кнопки внутри формы.', 'button');
 export const symbol = choice(iconNames, 'Имя пиктограммы из экспорта iconNames.', undefined, true);
@@ -48,6 +48,8 @@ export const size = choice(['small', 'regular', 'large'] as const satisfies read
 export const tone = choice(['inherit', 'neutral', 'network', 'sound', 'info', 'success', 'warning', 'error'] as const satisfies readonly Tone[], 'Цветовая роль пиктограммы.', 'inherit');
 export const textVariant = choice(['body', 'heading', 'title', 'label', 'control'] as const satisfies readonly TextVariant[], 'Типографическая роль.', 'body');
 export const statusTone = choice(['neutral', 'info', 'success', 'warning', 'error'] as const satisfies readonly NonNullable<StatusIndicatorProps['tone']>[], 'Смысл состояния. Передайте читаемое название в children.', 'neutral');
+export const badgeTone = choice(['accent', 'neutral', 'error'] as const satisfies readonly BadgeTone[], 'Цветовая роль счётчика.', 'accent');
+export const activityDotsTone = choice(['accent', 'neutral'] as const satisfies readonly ActivityDotsTone[], 'Цветовая роль точек.', 'accent');
 export function docs(description: string) {
   return { docs: { description: { component: description } } };
 }

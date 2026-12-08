@@ -8,4 +8,10 @@ test('the button owns the accessible name and the glyph is decorative', () => {
   assert.match(html, /<button[^>]*aria-label="Increase"/);
   assert.match(html, /<svg[^>]*aria-hidden="true"/);
   assert.match(html, /data-variant="secondary"/);
+  assert.match(html, /data-icon-size="regular"/);
+
+  const tinted = render(IconButton, { name: 'question', label: 'Questions', variant: 'tinted', iconSize: 'large' });
+  assert.match(tinted, /data-variant="tinted"/);
+  assert.match(tinted, /data-icon-size="large"/);
+  assert.match(tinted, /data-size="large"/);
 });

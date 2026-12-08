@@ -49,6 +49,27 @@ async function checkEdit(component, live) {
     await expect(stage.locator('output')).toHaveText('100%');
     await stage.getByRole('button', {name:'Убавить громкость'}).click();
     await expect(fields.getByRole('slider')).toHaveValue('90');
+  } else if (component === 'Badge') {
+    await fields.getByRole('spinbutton', {name:'Счётчик', exact:true}).fill('120');
+    await expect(stage.locator('.nr-badge')).toHaveText('99+');
+  } else if (component === 'ActivityDots') {
+    await fields.getByRole('switch', {name:'Активен', exact:true}).click();
+    await expect(stage.locator('.nr-activity-dots')).toHaveAttribute('data-active', 'false');
+  } else if (component === 'NotificationOrb') {
+    await fields.getByRole('spinbutton', {name:'Счётчик', exact:true}).fill('120');
+    await expect(stage.locator('.nr-orb .nr-badge')).toHaveText('99+');
+  } else if (component === 'VoiceBar') {
+    await fields.getByRole('textbox', {name:'Подпись остановки', exact:true}).fill('Стоп');
+    await expect(stage.getByRole('button', {name:'Стоп', exact:true})).toBeEnabled();
+  } else if (component === 'WaitingPill') {
+    await fields.getByRole('textbox', {name:'Подпись', exact:true}).fill('Ждёт ответа · 2');
+    await expect(stage).toContainText('Ждёт ответа · 2');
+  } else if (component === 'PageDots') {
+    await stage.getByRole('button', {name:'Вопросы', exact:true}).click();
+    await expect(fields.getByRole('spinbutton', {name:'Текущий экран', exact:true})).toHaveValue('2');
+  } else if (component === 'ChatBubble') {
+    await fields.getByRole('textbox', {name:'Текст', exact:true}).fill('Готово');
+    await expect(stage).toContainText('Готово');
   } else {
     throw new Error('Add a user-facing live interaction for ' + component);
   }

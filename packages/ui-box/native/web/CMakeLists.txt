@@ -10,6 +10,7 @@ FetchContent_Declare(lvgl GIT_REPOSITORY https://github.com/lvgl/lvgl.git
 FetchContent_MakeAvailable(lvgl)
 configure_file("${lvgl_SOURCE_DIR}/LICENCE.txt" "${CMAKE_BINARY_DIR}/LVGL-LICENSE" COPYONLY)
 add_executable(box_preview preview.c widgets.c
+    ../../dist/native/box_font_badge.c
     ../../dist/native/box_font_body.c ../../dist/native/box_font_label.c
     ../../dist/native/box_font_control.c ../../dist/native/box_font_heading.c ../../dist/native/box_font_title.c ../volume.c ../box_ui.c)
 target_link_libraries(box_preview PRIVATE lvgl)

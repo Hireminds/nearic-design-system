@@ -15,6 +15,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Primary: Story = { name: 'Основная' };
 export const Secondary: Story = { name: 'Вторичная', args: { children: 'Позже', variant: 'secondary' } };
+export const Tinted: Story = { name: 'С оттенком', args: { children: 'Вопросы', variant: 'tinted' } };
 export const Quiet: Story = { name: 'Текстовая', args: { children: 'Отмена', variant: 'quiet' } };
 export const Destructive: Story = { name: 'Опасное действие', args: { children: 'Удалить', variant: 'destructive' } };
 export const Disabled: Story = { name: 'Недоступна', args: { disabled: true } };

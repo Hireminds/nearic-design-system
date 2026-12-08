@@ -32,6 +32,11 @@ def check(name, tokens):
             ratio = (high + 0.05) / (low + 0.05)
             if ratio < minimum:
                 failures.append(f"{name} {foreground} on {background}: {ratio:.2f} < {minimum}")
+    if "message-sent" in colors:
+        low, high = sorted(luminance(colors[key]) for key in ("text", "message-sent"))
+        ratio = (high + 0.05) / (low + 0.05)
+        if ratio < 4.5:
+            failures.append(f"{name} text on message-sent: {ratio:.2f} < 4.5")
     return failures
 
 

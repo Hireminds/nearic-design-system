@@ -38,9 +38,12 @@ for (const name of ['index.html', 'iframe.html', 'index.json']) {
 // Only package entry points, component declarations and exact bundled siblings ship.
 const coreComponents = [
   'Icon', 'Text', 'Button', 'IconButton', 'Switch', 'Slider', 'Progress', 'StatusIndicator',
-  'Link', 'Row', 'Stack', 'Card',
+  'Badge', 'ActivityDots', 'Link', 'Row', 'Stack', 'Card',
 ];
-const boxComponents = ['NetworkRow', 'VolumeControl', 'DecisionActions'];
+const boxComponents = [
+  'NetworkRow', 'VolumeControl', 'DecisionActions',
+  'NotificationOrb', 'VoiceBar', 'WaitingPill', 'PageDots', 'ChatBubble',
+];
 const declarationFiles = names => names.flatMap(name => [
   'dist/src/' + name + '/index.d.ts', 'dist/src/' + name + '/' + name + '.d.ts',
 ]);
@@ -52,7 +55,7 @@ const allowed = {
     'dist/src/classNames.d.ts','dist/src/input.d.ts','dist/src/layout.d.ts',...declarationFiles(coreComponents),
   ],
   'ui-box': ['dist/index.js','dist/index.d.ts','dist/styles.css','dist/overrides.css','dist/overrides.json',
-    ...['label','body','heading','control','title'].map(role => 'dist/native/box_font_' + role + '.c'),
+    ...['badge','label','body','heading','control','title'].map(role => 'dist/native/box_font_' + role + '.c'),
     'dist/native/box_ui.c','dist/native/box_ui.h','dist/native/box_icons.inc',
     'dist/box.mjs','dist/native/volume.c','dist/native/volume.h','dist/native/box_tokens.h','dist/native/FONT-LICENSE','dist/native/LVGL-LICENSE',
     'dist/patterns.css','dist/tokens.css','dist/tokens.json',...declarationFiles(boxComponents)],
@@ -120,8 +123,8 @@ async function consumer(name, selected, reactArchive) {
       const isBox = selected.includes('ui-box');
       const entry = isBox ? '@nearic/ui-box' : '@nearic/ui-core';
       const example = isBox
-        ? "import { VolumeControl, Stack } from '@nearic/ui-box'; export const e=<Stack data-family='box'><VolumeControl value={60} onChange={v=>v.toFixed()}/></Stack>;"
-        : "import { Switch, Icon } from '@nearic/ui-core'; export const e=<><Switch label='Sound' defaultChecked/><Icon name='wifi'/></>;";
+        ? "import { ActivityDots, Badge, IconButton, NotificationOrb, PageDots, Stack, VoiceBar, VolumeControl, WaitingPill } from '@nearic/ui-box'; export const e=<Stack data-family='box'><VolumeControl value={60} onChange={v=>v.toFixed()}/><Badge count={3} outlined/><ActivityDots active/><IconButton name='question' label='Q' variant='tinted' iconSize='large'/><NotificationOrb icon='question' count={2} label='Q' pulse/><VoiceBar playing/><WaitingPill working/><PageDots count={3} active={1} disabled={false}/></Stack>;"
+        : "import { ActivityDots, Badge, Icon, IconButton, Switch } from '@nearic/ui-core'; export const e=<><Switch label='Sound' defaultChecked/><Icon name='wifi'/><Badge count={2} outlined/><ActivityDots active/><IconButton name='question' label='Q' variant='tinted' iconSize='large'/></>;";
       const inputContract = `
         import { Slider, Switch as Toggle } from '${entry}';
         <Toggle label="Notifications" name="notifications" value="on" defaultChecked />;
