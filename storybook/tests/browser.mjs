@@ -408,6 +408,7 @@ try {
   const orbDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
   const orbCanvas = orbDemo.locator('.nr-orb[data-lvgl="NotificationOrb"] canvas.nr-lvgl-canvas');
   await expect(orbCanvas).toBeVisible();
+  await expect(page.locator('.story-snapshot .nr-orb[data-lvgl="NotificationOrb"] canvas.nr-lvgl-canvas').first()).toBeVisible();
   const orbA = await canvasHash(orbCanvas);
   assert(orbA.width === 64 && orbA.height === 64, 'NotificationOrb canvas must include 10px bleed around 44px button');
   await page.waitForTimeout(260);
