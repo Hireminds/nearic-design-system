@@ -65,4 +65,3 @@ Storybook и сборка витрины читают истории из пап
    - Зарегистрировать `Badge` и `ActivityDots` через `native(...)` в `packages/ui-box/index.tsx`.
    - Пересобрать `NotificationOrb` (`IconButton(tinted)` + `Badge(outlined)`), `VoiceBar` (`IconButton(stop, secondary)` + `playing` / `levels` / `openLabel`), `WaitingPill` (`ActivityDots` + `Text` + `Icon`), `PageDots` (`44 × 44 px`, `colors.track`, `disabled`) и выровнять `ChatBubble` и все `component.json`, `docs.md`, `*.stories.tsx`, `*.test.mjs`, `docs/box-native.md`.
    - Расширить `native/web/test.c`, `scripts/verify-build.mjs` и `storybook/tests/browser.mjs` проверками новых экспортов, композиции, геометрии `44 × 44 px` на `320 × 240`, отсутствия обрезки/шва `NotificationOrb` и реальной смены кадров анимации во времени.
-

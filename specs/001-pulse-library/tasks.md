@@ -37,4 +37,3 @@
 ### Фаза 5: Полная верификация и превью-выпуск `0.1.0-preview.8`
 
 - [X] T019 Выполнить `npm run verify` и `npm run test:browser --workspace @nearic/box-storybook`, проверить визуальные скриншоты крупным планом, обновить версию до `0.1.0-preview.8`, опубликовать превью каталога `box-0.1.0-preview.8`, обновить PR #9 и задачу [HIR-557](https://linear.app/hireminds/issue/HIR-557).
-

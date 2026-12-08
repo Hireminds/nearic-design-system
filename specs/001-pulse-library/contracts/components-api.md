@@ -1,6 +1,6 @@
 # Контракты интерфейсов: TypeScript (`@nearic/ui-core`, `@nearic/ui-box`) и C/LVGL (`box_ui.h`)
 
-**Контракт:** [spec.md](spec.md)  
+**Контракт:** [spec.md](spec.md)
 **План:** [plan.md](plan.md)
 
 ## 1. Публичные TypeScript-интерфейсы (`@nearic/ui-core`)

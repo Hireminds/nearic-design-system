@@ -1,7 +1,7 @@
 # Быстрая проверка реализации и приёмки
 
-**Контракт:** [spec.md](spec.md)  
-**План:** [plan.md](plan.md)  
+**Контракт:** [spec.md](spec.md)
+**План:** [plan.md](plan.md)
 **Контракты API:** [contracts/components-api.md](contracts/components-api.md)
 
 ## 1. Предусловия
