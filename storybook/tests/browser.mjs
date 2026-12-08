@@ -368,8 +368,116 @@ try {
   await page.locator('#control-checked').press('Space'); await expect(managerSwitch).toBeChecked();
   await managerSwitch.click(); await expect(page.locator('#control-checked')).not.toBeChecked();
   await page.locator('#control-disabled').press('Space'); await expect(managerSwitch).toBeDisabled();
+
+  // Verify live C/LVGL animations, bleed (no badge/pulse clipping), touch targets at 320px, and reduced-motion pause.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const canvasHash = locator => locator.evaluate(canvas => {
+    const ctx = canvas.getContext('2d');
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let hash = 2166136261;
+    let nonEmpty = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 0) nonEmpty++;
+      hash = Math.imul(hash ^ data[i] ^ (data[i + 1] << 8) ^ (data[i + 2] << 16) ^ (data[i + 3] << 24), 16777619);
+    }
+    return { hash: hash >>> 0, nonEmpty, width: canvas.width, height: canvas.height };
+  });
+
+  await page.goto(catalog + '?lang=en#box/atoms/badge');
+  const badgeDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  await expect(badgeDemo.locator('.nr-badge[data-lvgl="Badge"]')).toBeVisible();
+  await expect(badgeDemo.getByRole('switch', { name: 'Outlined', exact: true })).toBeVisible();
+
+  await page.goto(catalog + '#box/atoms/activity-dots');
+  const dotsDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const dotsCanvas = dotsDemo.locator('.nr-activity-dots[data-lvgl="ActivityDots"] canvas.nr-lvgl-canvas');
+  await expect(dotsCanvas).toBeVisible();
+  const dotsA = await canvasHash(dotsCanvas);
+  assert(dotsA.nonEmpty > 0, 'ActivityDots canvas must render visible pixels');
+  await page.waitForTimeout(260);
+  const dotsB = await canvasHash(dotsCanvas);
+  assert.notEqual(dotsA.hash, dotsB.hash, 'Active ActivityDots must animate frames over time');
+  await dotsDemo.getByRole('switch', { name: 'Активен', exact: true }).click();
+  await page.waitForTimeout(80);
+  const dotsStillA = await canvasHash(dotsCanvas);
+  await page.waitForTimeout(240);
+  const dotsStillB = await canvasHash(dotsCanvas);
+  assert.equal(dotsStillA.hash, dotsStillB.hash, 'Inactive ActivityDots must stop animating');
+
+  await page.goto(catalog + '#box/components/box-orb');
+  const orbDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const orbCanvas = orbDemo.locator('.nr-orb[data-lvgl="NotificationOrb"] canvas.nr-lvgl-canvas');
+  await expect(orbCanvas).toBeVisible();
+  const orbA = await canvasHash(orbCanvas);
+  assert(orbA.width === 64 && orbA.height === 64, 'NotificationOrb canvas must include 10px bleed around 44px button');
+  await page.waitForTimeout(260);
+  const orbB = await canvasHash(orbCanvas);
+  assert.notEqual(orbA.hash, orbB.hash, 'Pulsing NotificationOrb must animate frames over time');
+  await orbDemo.getByRole('switch', { name: 'Пульс', exact: true }).click();
+  await page.waitForTimeout(80);
+  const orbStillA = await canvasHash(orbCanvas);
+  await page.waitForTimeout(240);
+  const orbStillB = await canvasHash(orbCanvas);
+  assert.equal(orbStillA.hash, orbStillB.hash, 'NotificationOrb must stop animating when pulse is false');
+
+  await page.goto(catalog + '#box/components/box-voice');
+  const voiceDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const voiceCanvas = voiceDemo.locator('.nr-voice-bar[data-lvgl="VoiceBar"] canvas.nr-lvgl-canvas');
+  await expect(voiceCanvas).toBeVisible();
+  const voiceA = await canvasHash(voiceCanvas);
+  await page.waitForTimeout(260);
+  const voiceB = await canvasHash(voiceCanvas);
+  assert.notEqual(voiceA.hash, voiceB.hash, 'Playing VoiceBar must animate wave bars over time');
+  await voiceDemo.getByRole('switch', { name: 'Озвучивается', exact: true }).click();
+  await page.waitForTimeout(80);
+  const voiceStillA = await canvasHash(voiceCanvas);
+  await page.waitForTimeout(240);
+  const voiceStillB = await canvasHash(voiceCanvas);
+  assert.equal(voiceStillA.hash, voiceStillB.hash, 'Paused VoiceBar must stop animating');
+
+  await page.goto(catalog + '#box/components/box-waiting');
+  const waitingDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const waitingCanvas = waitingDemo.locator('.nr-waiting-pill[data-lvgl="WaitingPill"] canvas.nr-lvgl-canvas');
+  await expect(waitingCanvas).toBeVisible();
+  const waitA = await canvasHash(waitingCanvas);
+  await page.waitForTimeout(260);
+  const waitB = await canvasHash(waitingCanvas);
+  assert.notEqual(waitA.hash, waitB.hash, 'Active WaitingPill must animate ActivityDots over time');
+  await waitingDemo.getByRole('switch', { name: 'Блокировка', exact: true }).click();
+  await page.waitForTimeout(80);
+  const waitLockedA = await canvasHash(waitingCanvas);
+  await page.waitForTimeout(240);
+  const waitLockedB = await canvasHash(waitingCanvas);
+  assert.equal(waitLockedA.hash, waitLockedB.hash, 'Disabled WaitingPill must stop animating');
+
+  // Verify reduced-motion stops live animation immediately.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(catalog + '#box/components/box-orb');
+  const reducedOrb = page.locator('[data-nearic-live][data-live-ready="true"] .nr-orb[data-lvgl="NotificationOrb"] canvas.nr-lvgl-canvas');
+  await expect(reducedOrb).toBeVisible();
+  await page.waitForTimeout(80);
+  const redA = await canvasHash(reducedOrb);
+  await page.waitForTimeout(240);
+  const redB = await canvasHash(reducedOrb);
+  assert.equal(redA.hash, redB.hash, 'prefers-reduced-motion: reduce must disable orb pulse animation');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // Verify 44x44 touch targets at 320x240 for all new BOX interactive blocks.
+  await page.setViewportSize({ width: 320, height: 240 });
+  for (const storyId of ['box-notificationorb--questions', 'box-voicebar--speaking', 'box-waitingpill--with-work', 'box-pagedots--sessions', 'box-chatbubble--question']) {
+    await direct(storyId);
+    await expect(page.getByRole('button').first()).toBeVisible();
+    const buttons = await page.getByRole('button').all();
+    assert(buttons.length > 0, 'Expected interactive buttons in ' + storyId);
+    for (const button of buttons) {
+      const bounds = await button.boundingBox();
+      assert(bounds && bounds.height >= 44 && bounds.width >= 44, `Touch target < 44x44 in ${storyId}: ${JSON.stringify(bounds)}`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 960 });
+
   assert.deepEqual(errors, []);
-  console.log(components.length + ' typed components with Docs, catalog links and live samples. Switch geometry, long SSID at 320px, keyboard, disabled states and Controls passed.');
+  console.log(components.length + ' typed components with Docs, catalog links, live C/LVGL animations and samples passed.');
   await context.close();
 } finally {
   await browser?.close();

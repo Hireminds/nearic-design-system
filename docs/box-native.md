@@ -24,11 +24,12 @@ void show_choices(lv_obj_t *parent)
 | Экспорт BOX | Функции |
 | --- | --- |
 | Row, Stack, Card | `box_row`, `box_stack`, `box_card` |
-| Text, Icon, StatusIndicator | `box_text`, `box_title`, `box_icon`, `box_status` |
-| Button, IconButton, Link | `box_button`, `box_icon_button`, `box_link`. Для значка с подписью есть `box_action_icon` |
+| Text, Icon, StatusIndicator, Badge, ActivityDots | `box_text`, `box_title`, `box_icon`, `box_status`, `box_badge` (с `box_font_badge`), `box_activity_dots`, `box_activity_dots_set_phase` |
+| Button, IconButton, Link | `box_button`, `box_icon_button`, `box_icon_button_sized` (включая `BOX_TINTED`), `box_link`. Для значка с подписью есть `box_action_icon` |
 | Switch, Slider, Progress | `box_switch`, `box_slider`, `box_progress` |
 | NetworkRow, DecisionActions | `box_network`, `box_decisions` |
 | VolumeControl | `box_volume_create`, `box_volume_set` |
+| NotificationOrb, VoiceBar, WaitingPill, PageDots, ChatBubble | `box_orb`, `box_orb_ex`, `box_orb_set_phase`, `box_voice_bar`, `box_voice_bar_set_playing`, `box_voice_bar_set_levels`, `box_voice_bar_set_phase`, `box_waiting_pill`, `box_waiting_pill_set_phase`, `box_page_dots`, `box_chat_bubble`, `box_activity` |
 
 LVGL удаляет дочерние объекты вместе с родителем. Храните контекст громкости и данные обработчиков до удаления карточки. Передавайте состояние через API LVGL, включая `LV_STATE_DISABLED`. При смене содержимого составного блока можно пересоздать его в том же родителе. Ползунок принимает индекс шага. Оставьте место для бегунка и области касания 44 px. При неизвестном максимуме прогресса передайте ноль, чтобы показать сегмент посередине.
 

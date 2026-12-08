@@ -2,6 +2,7 @@
 #include <emscripten.h>
 #include "box_ui.h"
 
+LV_FONT_DECLARE(box_font_badge)
 LV_FONT_DECLARE(box_font_heading)
 LV_FONT_DECLARE(box_font_title)
 LV_FONT_DECLARE(box_font_body)

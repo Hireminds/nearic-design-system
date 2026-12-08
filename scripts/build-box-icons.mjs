@@ -10,10 +10,11 @@ const descriptors = [];
 for (const [name, path] of Object.entries(paths)) {
   const variants = [];
   for (const width of sizes) {
+    const opticalStroke = +(stroke * (width <= 18 ? 1.08 : 1.1)).toFixed(2);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}" viewBox="0 0 24 24">
-      <path d="${path}" fill="none" stroke="white" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${path}" fill="none" stroke="white" stroke-width="${opticalStroke}" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>`;
-    const pixels = new Resvg(svg).render().pixels;
+    const pixels = new Resvg(svg, { shapeRendering: 2 }).render().pixels;
     const alpha = pixels.filter((_, index) => index % 4 === 3);
     if (alpha.length !== width * width || !alpha.some(Boolean)) throw new Error('Empty icon: ' + name);
     const id = 'mask_' + name + '_' + width;

@@ -1,4 +1,5 @@
 .root {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -34,20 +35,21 @@
 .pill svg {
   color: var(--colors-muted);
 }
-.dots {
-  flex: 0 0 4px;
-  height: 4px;
-  margin-inline: 7px 8px;
-  border-radius: 50%;
-  background: var(--colors-accent);
-  box-shadow: -7px 0 var(--colors-accent), 7px 0 var(--colors-accent);
-}
 .dot {
   flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--colors-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .root:not(:disabled) .dot {
+    animation: waiting-dot-breath 2.4s ease-in-out infinite;
+  }
+}
+@keyframes waiting-dot-breath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 .sep {
   color: var(--colors-muted);

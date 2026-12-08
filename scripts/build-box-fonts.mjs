@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const { type } = JSON.parse(readFileSync('packages/ui-box/dist/tokens.json'));
-for (const role of ['label', 'body', 'control', 'heading', 'title']) {
+for (const role of ['badge', 'label', 'body', 'control', 'heading', 'title']) {
   const bold = !['label', 'body'].includes(role);
   execFileSync('node_modules/.bin/lv_font_conv', [
     '--size', String(parseInt(type[role], 10)), '--bpp', '4', '--format', 'lvgl',

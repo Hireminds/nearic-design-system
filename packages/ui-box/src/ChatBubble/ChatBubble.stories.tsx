@@ -60,3 +60,7 @@ export const Playing: Story = {
   name: 'Идёт озвучка',
   args: { text: 'Сборка готова.', actionLabel: 'Остановить', actionIcon: 'wave', actionTone: 'sound' },
 };
+export const Disabled: Story = {
+  name: 'Недоступен',
+  args: { disabled: true },
+};

@@ -1,8 +1,10 @@
 #include "preview.h"
+#include <stdlib.h>
 #include <string.h>
 
 static const lv_font_t *font_for(const char *role)
 {
+    if (!strcmp(role, "badge")) return &box_font_badge;
     if (!strcmp(role, "heading")) return &box_font_heading;
     if (!strcmp(role, "title")) return &box_font_title;
     if (!strcmp(role, "label")) return &box_font_label;
@@ -12,10 +14,26 @@ static const lv_font_t *font_for(const char *role)
 
 static box_variant_t variant(const char *name)
 {
+    if (!strcmp(name, "tinted")) return BOX_TINTED;
     if (!strcmp(name, "quiet")) return BOX_QUIET;
     if (!strcmp(name, "secondary")) return BOX_SECONDARY;
     if (!strcmp(name, "destructive")) return BOX_DESTRUCTIVE;
     return BOX_PRIMARY;
+}
+
+static box_badge_tone_t badge_tone(const char *name)
+{
+    if (!strcmp(name, "neutral")) return BOX_BADGE_NEUTRAL;
+    if (!strcmp(name, "error")) return BOX_BADGE_ERROR;
+    return BOX_BADGE_ACCENT;
+}
+
+static box_icon_size_t icon_size_for(const char *name, box_icon_size_t fallback)
+{
+    if (name && !strcmp(name, "small")) return BOX_SMALL;
+    if (name && !strcmp(name, "regular")) return BOX_REGULAR;
+    if (name && !strcmp(name, "large")) return BOX_LARGE;
+    return fallback;
 }
 
 static uint32_t action_tone_color(const char *tone)
@@ -23,6 +41,23 @@ static uint32_t action_tone_color(const char *tone)
     if (!strcmp(tone, "sound")) return BOX_COLORS_SOUND;
     if (!strcmp(tone, "muted")) return BOX_COLORS_MUTED;
     return BOX_COLORS_ACCENT;
+}
+
+static bool parse_voice_levels(const char *spec, uint8_t out[BOX_VOICE_BARS])
+{
+    if (!spec || !*spec) return false;
+    const char *p = spec;
+    for (int i = 0; i < BOX_VOICE_BARS; ++i) {
+        char *end = NULL;
+        long val = strtol(p, &end, 10);
+        if (end == p) return false;
+        if (val < 0) val = 0;
+        if (val > 100) val = 100;
+        out[i] = (uint8_t)(4 + (val * 20) / 100);
+        p = end;
+        if (*p == ',') ++p;
+    }
+    return true;
 }
 
 // Report intrinsic text metrics so the host can reserve enough space for
@@ -46,6 +81,17 @@ int status_width(const char *text)
     lv_obj_t *status = box_status(root, text, &box_font_label, BOX_COLORS_MUTED);
     lv_obj_update_layout(status);
     return lv_obj_get_width(status);
+}
+
+EMSCRIPTEN_KEEPALIVE
+int badge_measure(int count, int max_count, int outlined, int show_zero, int want_height)
+{
+    lv_obj_t *root = begin_frame(160, 48);
+    if (!root) return 0;
+    lv_obj_t *badge = box_badge(root, count, max_count, BOX_BADGE_ACCENT, outlined != 0, show_zero != 0, &box_font_badge);
+    if (!badge) return 0;
+    lv_obj_update_layout(badge);
+    return want_height ? lv_obj_get_height(badge) : lv_obj_get_width(badge);
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -103,8 +149,9 @@ static void fit_button(lv_obj_t *button)
 }
 
 EMSCRIPTEN_KEEPALIVE
-uint32_t *widget(const char *kind, int w, int h, const char *text, const char *extra,
-                 const char *style, const char *other, int color, int value, int maximum, int flags)
+uint32_t *widget_frame(const char *kind, int w, int h, const char *text, const char *extra,
+                       const char *style, const char *other, int color, int value, int maximum,
+                       int flags, int phase_ms)
 {
     lv_obj_t *root = begin_frame(w, h);
     if (!root) return NULL;
@@ -119,8 +166,18 @@ uint32_t *widget(const char *kind, int w, int h, const char *text, const char *e
         obj = box_icon(root, extra, value, color);
     } else if (!strcmp(kind, "StatusIndicator")) {
         obj = box_status(root, text, &box_font_label, color);
+    } else if (!strcmp(kind, "Badge")) {
+        obj = box_badge(root, value, maximum, badge_tone(style), (flags & 16) != 0, (flags & 32) != 0, &box_font_badge);
+    } else if (!strcmp(kind, "ActivityDots")) {
+        bool active = (flags & 16) != 0;
+        uint32_t dot_color = !strcmp(style, "neutral") ? BOX_COLORS_MUTED : BOX_COLORS_ACCENT;
+        obj = box_activity_dots(root, false, dot_color);
+        if (obj && active && phase_ms >= 0) {
+            box_activity_dots_set_phase(obj, (uint32_t)phase_ms);
+        }
     } else if (!strcmp(kind, "IconButton")) {
-        obj = box_icon_button(root, extra, variant(style));
+        obj = box_icon_button_sized(root, extra, icon_size_for(other, BOX_REGULAR), variant(style));
+        if (obj && (flags & 8)) lv_obj_add_state(obj, LV_STATE_DISABLED);
     } else if (!strcmp(kind, "Button") || !strcmp(kind, "Link")) {
         bool link = !strcmp(kind, "Link");
         obj = link ? box_link(root, text, &box_font_control)
@@ -129,6 +186,7 @@ uint32_t *widget(const char *kind, int w, int h, const char *text, const char *e
         if (*extra) {
             if (!box_action_icon(obj, extra, flags & 1, color)) return NULL;
         } else fit_button(obj);
+        if (obj && (flags & 8)) lv_obj_add_state(obj, LV_STATE_DISABLED);
     } else if (!strcmp(kind, "Switch")) {
         obj = box_switch(root, value);
     } else if (!strcmp(kind, "Slider")) {
@@ -152,21 +210,49 @@ uint32_t *widget(const char *kind, int w, int h, const char *text, const char *e
         obj = box_card(root);
         lv_obj_set_height(obj, h);
     } else if (!strcmp(kind, "NotificationOrb")) {
-        obj = box_orb(root, extra, value, &box_font_label);
-        if (obj && (flags & 8)) lv_obj_add_state(obj, LV_STATE_DISABLED);
+        box_icon_size_t isize = !strcmp(extra, "message") ? BOX_REGULAR : BOX_LARGE;
+        bool pulse = (flags & 16) != 0 && (flags & 8) == 0;
+        obj = box_orb_ex(root, extra, isize, value, false, &box_font_badge);
+        if (obj) {
+            if (pulse && phase_ms >= 0) box_orb_set_phase(obj, (uint32_t)phase_ms);
+            if (flags & 8) lv_obj_add_state(obj, LV_STATE_DISABLED);
+        }
     } else if (!strcmp(kind, "VoiceBar")) {
         box_voice_bar_t vb = box_voice_bar(root);
         obj = vb.row;
         lv_obj_set_size(obj, w, h);
+        uint8_t custom_levels[BOX_VOICE_BARS];
+        if (parse_voice_levels(extra, custom_levels)) {
+            box_voice_bar_set_levels(&vb, custom_levels);
+        } else if ((flags & 16) != 0 && (flags & 8) == 0 && phase_ms >= 0) {
+            box_voice_bar_set_phase(&vb, (uint32_t)phase_ms);
+        }
         if (flags & 8) {
             lv_obj_add_state(vb.open, LV_STATE_DISABLED);
             lv_obj_add_state(vb.stop, LV_STATE_DISABLED);
         }
     } else if (!strcmp(kind, "WaitingPill")) {
         obj = box_waiting_pill(root, text, *extra ? extra : NULL, &box_font_control, &box_font_label);
-        if (obj && (flags & 8)) lv_obj_add_state(obj, LV_STATE_DISABLED);
+        if (obj) {
+            if ((flags & 8) == 0 && phase_ms >= 0) {
+                box_waiting_pill_set_phase(obj, (uint32_t)phase_ms);
+            } else {
+                // Static non-animated look when disabled or reduced motion.
+                lv_obj_t *pill = lv_obj_get_child(obj, 0);
+                lv_obj_t *lead = pill ? lv_obj_get_child(pill, 0) : NULL;
+                if (lead && lv_obj_get_child_count(lead) == 3) {
+                    for (uint32_t i = 0; i < 3; ++i) {
+                        lv_obj_set_style_bg_opa(lv_obj_get_child(lead, (int32_t)i), LV_OPA_90, 0);
+                    }
+                } else if (lead) {
+                    lv_obj_set_style_bg_opa(lead, LV_OPA_COVER, 0);
+                }
+            }
+            if (flags & 8) lv_obj_add_state(obj, LV_STATE_DISABLED);
+        }
     } else if (!strcmp(kind, "PageDots")) {
         obj = box_page_dots(root, maximum, value, color);
+        if (obj && (flags & 8)) lv_obj_set_style_opa(obj, BOX_OPACITY_DISABLED, 0);
     } else if (!strcmp(kind, "ChatBubble")) {
         box_bubble_dir_t dir = !strcmp(style, "outgoing") ? BOX_BUBBLE_OUTGOING : BOX_BUBBLE_INCOMING;
         obj = box_chat_bubble(root, text, dir, (flags & 1) != 0,
@@ -181,4 +267,11 @@ uint32_t *widget(const char *kind, int w, int h, const char *text, const char *e
     if (!obj) return NULL;
     lv_obj_center(obj);
     return end_frame();
+}
+
+EMSCRIPTEN_KEEPALIVE
+uint32_t *widget(const char *kind, int w, int h, const char *text, const char *extra,
+                 const char *style, const char *other, int color, int value, int maximum, int flags)
+{
+    return widget_frame(kind, w, h, text, extra, style, other, color, value, maximum, flags, -1);
 }

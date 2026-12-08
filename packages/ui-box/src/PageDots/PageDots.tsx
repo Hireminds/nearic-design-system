@@ -8,7 +8,8 @@ export interface PageDotsProps {
   active: number;
   /** @labelKey props.pageDots.accentIndex */
   accentIndex?: number;
-  labels?: string[];
+  labels?: readonly string[];
+  disabled?: boolean;
   onSelect?: (index: number) => void;
   className?: string;
 }
@@ -18,6 +19,7 @@ export function PageDots({
   active,
   accentIndex = -1,
   labels,
+  disabled = false,
   onSelect,
   className = '',
 }: PageDotsProps) {
@@ -34,6 +36,7 @@ export function PageDots({
       data-count={total}
       data-active={current}
       data-accent={accent}
+      data-disabled={disabled ? 'true' : undefined}
     >
       {Array.from({ length: total }, (_, index) => {
         const isCurrent = index === current;
@@ -45,7 +48,10 @@ export function PageDots({
             className={styles.slot}
             aria-label={labels?.[index] ?? `Экран ${index + 1}`}
             aria-current={isCurrent ? 'page' : undefined}
-            onClick={() => onSelect?.(index)}
+            disabled={disabled}
+            onClick={() => {
+              if (!disabled) onSelect?.(index);
+            }}
           >
             <span
               className={styles.dot}

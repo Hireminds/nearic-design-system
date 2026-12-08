@@ -23,6 +23,8 @@ export * from './src/PageDots/index.js';
 export * from './src/VoiceBar/index.js';
 export * from './src/VolumeControl/index.js';
 export * from './src/WaitingPill/index.js';
+export const ActivityDots: typeof core.ActivityDots = native('ActivityDots', core.ActivityDots);
+export const Badge: typeof core.Badge = native('Badge', core.Badge);
 export const Button: typeof core.Button = native('Button', core.Button);
 export const Card: typeof core.Card = native('Card', core.Card);
 export const Icon: typeof core.Icon = native('Icon', core.Icon);

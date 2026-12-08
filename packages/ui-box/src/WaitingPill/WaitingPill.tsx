@@ -1,4 +1,4 @@
-import { Icon, Text } from '@nearic/ui-core';
+import { ActivityDots, Icon, Text } from '@nearic/ui-core';
 import { useWidget } from '../../bridge.js';
 import styles from './WaitingPill.module.css';
 
@@ -36,7 +36,7 @@ export function WaitingPill({
       <span className={styles.pill}>
         {workText ? (
           <>
-            <span className={styles.dots} aria-hidden="true" />
+            <ActivityDots active={!disabled} tone="accent" />
             <Text variant="label" muted>
               {workText}
             </Text>

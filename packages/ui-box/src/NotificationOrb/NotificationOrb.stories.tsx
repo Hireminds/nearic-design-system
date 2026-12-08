@@ -36,6 +36,10 @@ export const Messages: Story = {
 };
 export const Overflow: Story = {
   name: 'Более 99',
-  args: { icon: 'message', count: 120, label: 'Непрочитанные сообщения, 120', pulse: false },
+  args: { icon: 'message', count: 128, label: 'Непрочитанные сообщения, более 99', pulse: false },
+};
+export const NoCount: Story = {
+  name: 'Без счётчика',
+  args: { icon: 'question', count: 0, label: 'Открыть вопросы', pulse: false },
 };
 export const Disabled: Story = { name: 'Недоступен', args: { disabled: true } };

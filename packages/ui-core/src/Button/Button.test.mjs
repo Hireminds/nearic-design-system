@@ -12,4 +12,6 @@ test('defaults to a non-submitting button and forwards the disabled state', () =
   assert.match(submit, /type="submit"/);
   assert.match(submit, /disabled=""/);
   assert.match(submit, /data-variant="secondary"/);
+  const tinted = render(Button, { variant: 'tinted' }, 'Questions');
+  assert.match(tinted, /data-variant="tinted"/);
 });

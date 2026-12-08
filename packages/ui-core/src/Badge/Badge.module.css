@@ -1,0 +1,40 @@
+.root {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 0;
+  border-radius: 999px;
+  background: var(--colors-accent);
+  color: var(--colors-on-accent);
+  font-family: inherit;
+  font-size: var(--type-badge);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+:global([data-family="box"]) .root {
+  min-inline-size: 18px;
+  block-size: 18px;
+}
+.root[data-wide="true"] {
+  padding-inline: 5px;
+}
+.root[data-tone="neutral"] {
+  background: var(--colors-action);
+  color: var(--colors-on-action);
+}
+.root[data-tone="error"] {
+  background: var(--colors-destructive);
+  color: var(--colors-on-destructive);
+}
+.root[data-outlined="true"] {
+  box-shadow: 0 0 0 2px var(--colors-canvas);
+}
+@media (forced-colors: active) {
+  .root {
+    border: 1px solid ButtonText;
+  }
+}

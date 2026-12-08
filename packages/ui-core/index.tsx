@@ -7,6 +7,8 @@ export * from './src/Switch/index.js';
 export * from './src/Slider/index.js';
 export * from './src/Progress/index.js';
 export * from './src/StatusIndicator/index.js';
+export * from './src/Badge/index.js';
+export * from './src/ActivityDots/index.js';
 export * from './src/Link/index.js';
 export * from './src/Row/index.js';
 export * from './src/Stack/index.js';

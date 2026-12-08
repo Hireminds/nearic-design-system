@@ -49,9 +49,15 @@ async function checkEdit(component, live) {
     await expect(stage.locator('output')).toHaveText('100%');
     await stage.getByRole('button', {name:'Убавить громкость'}).click();
     await expect(fields.getByRole('slider')).toHaveValue('90');
+  } else if (component === 'Badge') {
+    await fields.getByRole('spinbutton', {name:'Счётчик', exact:true}).fill('120');
+    await expect(stage.locator('.nr-badge')).toHaveText('99+');
+  } else if (component === 'ActivityDots') {
+    await fields.getByRole('switch', {name:'Активен', exact:true}).click();
+    await expect(stage.locator('.nr-activity-dots')).toHaveAttribute('data-active', 'false');
   } else if (component === 'NotificationOrb') {
     await fields.getByRole('spinbutton', {name:'Счётчик', exact:true}).fill('120');
-    await expect(stage.locator('button')).toContainText('99+');
+    await expect(stage.locator('.nr-orb .nr-badge')).toHaveText('99+');
   } else if (component === 'VoiceBar') {
     await fields.getByRole('textbox', {name:'Подпись остановки', exact:true}).fill('Стоп');
     await expect(stage.getByRole('button', {name:'Стоп', exact:true})).toBeEnabled();
