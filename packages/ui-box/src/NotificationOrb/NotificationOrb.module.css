@@ -1,0 +1,75 @@
+.root {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--colors-accent);
+  cursor: pointer;
+}
+.root:focus-visible {
+  outline: var(--size-focus) solid var(--colors-focus);
+  outline-offset: -2px;
+}
+.root:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+.circle {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: 50%;
+  background: var(--colors-accent-surface);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--colors-accent) 30%, transparent),
+    0 0 0 2px var(--colors-canvas);
+}
+.badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--colors-accent);
+  color: var(--colors-on-accent);
+  box-shadow: 0 0 0 2px var(--colors-canvas);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.badge[data-wide="true"] {
+  right: 0;
+}
+.pulse {
+  position: absolute;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: 50%;
+  border: 1.5px solid var(--colors-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .root[data-pulse="true"] .pulse {
+    animation: orb-ring 2.8s cubic-bezier(.22, .68, .28, 1) infinite;
+  }
+}
+@keyframes orb-ring {
+  0%, 7% { transform: scale(.96); opacity: 0; }
+  14% { transform: scale(1.01); opacity: .52; }
+  46% { transform: scale(1.34); opacity: 0; }
+  100% { transform: scale(1.34); opacity: 0; }
+}

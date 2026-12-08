@@ -1,0 +1,57 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--colors-text);
+  cursor: pointer;
+}
+.root:focus-visible {
+  outline: var(--size-focus) solid var(--colors-focus);
+  outline-offset: -2px;
+}
+.root:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-compact);
+  height: var(--size-control);
+  padding: 0 10px 0 13px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--colors-surface) 80%, var(--colors-canvas));
+  box-shadow: inset 0 0 0 1px rgba(250, 250, 249, 0.11);
+  color: var(--colors-text);
+}
+.pill svg {
+  color: var(--colors-muted);
+}
+.dots {
+  flex: 0 0 4px;
+  height: 4px;
+  margin-inline: 7px 8px;
+  border-radius: 50%;
+  background: var(--colors-accent);
+  box-shadow: -7px 0 var(--colors-accent), 7px 0 var(--colors-accent);
+}
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--colors-accent);
+}
+.sep {
+  color: var(--colors-muted);
+  opacity: 0.75;
+  font-size: 13px;
+  line-height: 1;
+}

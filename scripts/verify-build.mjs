@@ -40,7 +40,10 @@ const coreComponents = [
   'Icon', 'Text', 'Button', 'IconButton', 'Switch', 'Slider', 'Progress', 'StatusIndicator',
   'Link', 'Row', 'Stack', 'Card',
 ];
-const boxComponents = ['NetworkRow', 'VolumeControl', 'DecisionActions'];
+const boxComponents = [
+  'NetworkRow', 'VolumeControl', 'DecisionActions',
+  'NotificationOrb', 'VoiceBar', 'WaitingPill', 'PageDots', 'ChatBubble',
+];
 const declarationFiles = names => names.flatMap(name => [
   'dist/src/' + name + '/index.d.ts', 'dist/src/' + name + '/' + name + '.d.ts',
 ]);

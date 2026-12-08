@@ -31,6 +31,8 @@ int main(void)
         CHECK(!strcmp(lv_label_get_text(ssid), pass % 2 ? "Home" : "Вне сети"));
         CHECK(!box_icon(stack, "missing", BOX_SMALL, 0));
         CHECK(box_icon(stack, "wifi", BOX_REGULAR, BOX_COLORS_NETWORK));
+        CHECK(box_icon(stack, "question", BOX_LARGE, BOX_COLORS_ACCENT));
+        CHECK(box_icon(stack, "stop", BOX_SMALL, BOX_COLORS_TEXT_SECONDARY));
         int yes = 0, no = 0;
         box_decisions_t pair = box_decisions(stack, font, "Later", "Start", BOX_SECONDARY, BOX_PRIMARY);
         lv_obj_add_event_cb(pair.primary, count, LV_EVENT_CLICKED, &yes);
@@ -62,6 +64,45 @@ int main(void)
         lv_obj_send_event(volume.down, LV_EVENT_CLICKED, NULL);
         lv_obj_send_event(volume.up, LV_EVENT_CLICKED, NULL);
         CHECK(delta == 5);
+
+        // New agent-home C/LVGL widgets
+        CHECK(!box_orb(stack, "missing", 1, font));
+        lv_obj_t *orb = box_orb(stack, "question", 120, font);
+        CHECK(orb != NULL);
+        lv_obj_t *badge = lv_obj_get_child(orb, 1);
+        CHECK(!strcmp(lv_label_get_text(lv_obj_get_child(badge, 0)), "99+"));
+        int orb_clicks = 0;
+        lv_obj_add_event_cb(orb, count, LV_EVENT_CLICKED, &orb_clicks);
+        lv_obj_send_event(orb, LV_EVENT_CLICKED, NULL);
+        CHECK(orb_clicks == 1);
+
+        box_voice_bar_t vb = box_voice_bar(stack);
+        CHECK(vb.row && vb.open && vb.stop && vb.bars[0] && vb.bars[BOX_VOICE_BARS - 1]);
+        uint8_t levels[BOX_VOICE_BARS] = {2, 10, 16, 20, 30, 20, 16, 10, 2};
+        box_voice_bar_set_levels(&vb, levels);
+        lv_obj_update_layout(stack);
+        CHECK(lv_obj_get_height(vb.bars[0]) == 4 && lv_obj_get_height(vb.bars[4]) == 24);
+        CHECK(lv_obj_get_width(vb.stop) >= 44 && lv_obj_get_height(vb.stop) >= 44);
+        int voice_stop = 0;
+        lv_obj_add_event_cb(vb.stop, count, LV_EVENT_CLICKED, &voice_stop);
+        lv_obj_send_event(vb.stop, LV_EVENT_CLICKED, NULL);
+        CHECK(voice_stop == 1);
+
+        lv_obj_t *pill_work = box_waiting_pill(stack, "Waiting", "Working", font, font);
+        lv_obj_t *pill_idle = box_waiting_pill(stack, "Waiting", NULL, font, font);
+        CHECK(pill_work && pill_idle);
+        lv_obj_update_layout(stack);
+        CHECK(lv_obj_get_height(pill_work) >= 44 && lv_obj_get_width(pill_work) > lv_obj_get_width(pill_idle));
+
+        CHECK(!box_page_dots(stack, 0, 0, -1));
+        lv_obj_t *dots = box_page_dots(stack, 3, 1, 2);
+        CHECK(dots && lv_obj_get_child_count(dots) == 3);
+
+        lv_obj_t *in_b = box_chat_bubble(stack, "Run tests?", BOX_BUBBLE_INCOMING, true, "Reply", "next", BOX_COLORS_ACCENT, font, font);
+        lv_obj_t *out_b = box_chat_bubble(stack, "Checked.", BOX_BUBBLE_OUTGOING, false, NULL, NULL, 0, font, font);
+        CHECK(in_b && out_b);
+        CHECK(box_activity(stack, "Checking build", font, true) != NULL);
+
         lv_obj_delete(stack);
     }
     puts("BOX native component checks passed");

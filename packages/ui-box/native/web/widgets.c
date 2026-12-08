@@ -18,6 +18,13 @@ static box_variant_t variant(const char *name)
     return BOX_PRIMARY;
 }
 
+static uint32_t action_tone_color(const char *tone)
+{
+    if (!strcmp(tone, "sound")) return BOX_COLORS_SOUND;
+    if (!strcmp(tone, "muted")) return BOX_COLORS_MUTED;
+    return BOX_COLORS_ACCENT;
+}
+
 // Report intrinsic text metrics so the host can reserve enough space for
 // wrapped LVGL glyphs even when the browser uses a different fallback font.
 EMSCRIPTEN_KEEPALIVE
@@ -39,6 +46,32 @@ int status_width(const char *text)
     lv_obj_t *status = box_status(root, text, &box_font_label, BOX_COLORS_MUTED);
     lv_obj_update_layout(status);
     return lv_obj_get_width(status);
+}
+
+EMSCRIPTEN_KEEPALIVE
+int waiting_pill_width(const char *label, const char *working_label)
+{
+    lv_obj_t *root = begin_frame(320, 64);
+    if (!root) return 0;
+    lv_obj_t *pill = box_waiting_pill(root, label, working_label && *working_label ? working_label : NULL,
+                                      &box_font_control, &box_font_label);
+    if (!pill) return 0;
+    lv_obj_update_layout(pill);
+    return lv_obj_get_width(pill);
+}
+
+EMSCRIPTEN_KEEPALIVE
+int chat_bubble_measure(const char *text, const char *action_label, const char *action_icon, int want_height)
+{
+    lv_obj_t *root = begin_frame(320, 240);
+    if (!root) return 0;
+    lv_obj_t *bubble = box_chat_bubble(root, text, BOX_BUBBLE_INCOMING, false,
+                                       action_label && *action_label ? action_label : NULL,
+                                       action_icon && *action_icon ? action_icon : NULL,
+                                       BOX_COLORS_ACCENT, &box_font_body, &box_font_label);
+    if (!bubble) return 0;
+    lv_obj_update_layout(bubble);
+    return want_height ? lv_obj_get_height(bubble) : lv_obj_get_width(bubble);
 }
 
 static int secondary_width;
@@ -118,6 +151,32 @@ uint32_t *widget(const char *kind, int w, int h, const char *text, const char *e
     } else if (!strcmp(kind, "Card")) {
         obj = box_card(root);
         lv_obj_set_height(obj, h);
+    } else if (!strcmp(kind, "NotificationOrb")) {
+        obj = box_orb(root, extra, value, &box_font_label);
+        if (obj && (flags & 8)) lv_obj_add_state(obj, LV_STATE_DISABLED);
+    } else if (!strcmp(kind, "VoiceBar")) {
+        box_voice_bar_t vb = box_voice_bar(root);
+        obj = vb.row;
+        lv_obj_set_size(obj, w, h);
+        if (flags & 8) {
+            lv_obj_add_state(vb.open, LV_STATE_DISABLED);
+            lv_obj_add_state(vb.stop, LV_STATE_DISABLED);
+        }
+    } else if (!strcmp(kind, "WaitingPill")) {
+        obj = box_waiting_pill(root, text, *extra ? extra : NULL, &box_font_control, &box_font_label);
+        if (obj && (flags & 8)) lv_obj_add_state(obj, LV_STATE_DISABLED);
+    } else if (!strcmp(kind, "PageDots")) {
+        obj = box_page_dots(root, maximum, value, color);
+    } else if (!strcmp(kind, "ChatBubble")) {
+        box_bubble_dir_t dir = !strcmp(style, "outgoing") ? BOX_BUBBLE_OUTGOING : BOX_BUBBLE_INCOMING;
+        obj = box_chat_bubble(root, text, dir, (flags & 1) != 0,
+                              *extra ? extra : NULL, *other ? other : NULL,
+                              action_tone_color(value == 1 ? "sound" : value == 2 ? "muted" : "accent"),
+                              &box_font_body, &box_font_label);
+        if (obj) {
+            lv_obj_set_width(obj, w);
+            if (flags & 8) lv_obj_add_state(obj, LV_STATE_DISABLED);
+        }
     }
     if (!obj) return NULL;
     lv_obj_center(obj);

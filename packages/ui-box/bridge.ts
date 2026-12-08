@@ -44,9 +44,11 @@ function draw(module: BoxModule, el: HTMLElement | SVGSVGElement, kind: string) 
   const call = (name: string, ...args: (number | string)[]) =>
     module.ccall(name, 'number', args.map(v => typeof v), args);
   const css = getComputedStyle(el);
-  const [r,g,b] = (css.color.match(/\d+/g) || []).map(Number);
-  const color = (r << 16) | (g << 8) | b;
-  let text = kind === 'Card' ? '' : el.textContent ?? '';
+  const [r, g, b] = (css.color.match(/\d+/g) || []).map(Number);
+  let color = (r << 16) | (g << 8) | b;
+  let text = kind === 'Card' || kind === 'NotificationOrb' || kind === 'VoiceBar' || kind === 'PageDots'
+    ? ''
+    : el.textContent ?? '';
   let extra = el.dataset.boxIcon ?? '';
   if (kind === 'Button' || kind === 'Link') extra = el.querySelector<SVGElement>('[data-box-icon]')?.dataset.boxIcon ?? '';
   let style = el.dataset.variant ?? '';
@@ -56,7 +58,7 @@ function draw(module: BoxModule, el: HTMLElement | SVGSVGElement, kind: string) 
   if (css.textAlign === 'right' || css.textAlign === 'end') flags |= 2;
   if (css.textAlign === 'center') flags |= 4;
   if (kind === 'DecisionActions') {
-    const [a,b] = el.querySelectorAll('button');
+    const [a, b] = el.querySelectorAll('button');
     text = a.textContent ?? '';
     extra = b.textContent ?? '';
     style = a.dataset.variant!;
@@ -65,6 +67,28 @@ function draw(module: BoxModule, el: HTMLElement | SVGSVGElement, kind: string) 
   } else if (kind === 'NetworkRow') {
     text = el.querySelector('[data-field=connection]')!.textContent ?? '';
     value = Number(el.dataset.network === 'online');
+  } else if (kind === 'NotificationOrb') {
+    value = Number(el.dataset.count ?? 0);
+    if (el instanceof HTMLButtonElement && el.disabled) flags |= 8;
+  } else if (kind === 'VoiceBar') {
+    const stopButton = el.querySelector<HTMLButtonElement>('button');
+    if (stopButton?.disabled) flags |= 8;
+  } else if (kind === 'WaitingPill') {
+    text = el.dataset.label ?? '';
+    extra = el.dataset.working ?? '';
+    if (el instanceof HTMLButtonElement && el.disabled) flags |= 8;
+  } else if (kind === 'PageDots') {
+    maximum = Number(el.dataset.count ?? 0);
+    value = Number(el.dataset.active ?? 0);
+    color = Number(el.dataset.accent ?? -1);
+  } else if (kind === 'ChatBubble') {
+    text = el.dataset.text ?? '';
+    extra = el.dataset.actionLabel ?? '';
+    other = el.dataset.actionIcon ?? '';
+    style = el.dataset.variant ?? 'incoming';
+    value = el.dataset.actionTone === 'sound' ? 1 : el.dataset.actionTone === 'muted' ? 2 : 0;
+    flags = el instanceof HTMLButtonElement ? 1 : 0;
+    if (el instanceof HTMLButtonElement && el.disabled) flags |= 8;
   } else if (kind === 'Icon') {
     value = ['small', 'regular', 'large'].indexOf(el.dataset.size!);
   } else if (el instanceof HTMLInputElement) {
@@ -90,10 +114,11 @@ function draw(module: BoxModule, el: HTMLElement | SVGSVGElement, kind: string) 
   }
   // Preserve arbitrary user strings outside the bundled font subset. Bound
   // UTF-8 arguments copied to the WASM stack by Emscripten's ccall.
-
   if ((kind === 'Text' && !text) || !supportsText(text + extra)) {
     delete el.dataset.boxSizing;
     delete el.dataset.boxStatus;
+    delete el.dataset.boxPill;
+    delete el.dataset.boxBubble;
     delete el.dataset.lvgl;
     return;
   }
@@ -107,6 +132,18 @@ function draw(module: BoxModule, el: HTMLElement | SVGSVGElement, kind: string) 
       delete el.dataset.lvgl;
       return;
     }
+  }
+  if (kind === 'WaitingPill') {
+    const width = call('waiting_pill_width', text, extra) + 4;
+    set('pill-width', width + 'px');
+    el.dataset.boxPill = '';
+  }
+  if (kind === 'ChatBubble') {
+    const width = call('chat_bubble_measure', text, extra, other, 0) + 2;
+    const height = call('chat_bubble_measure', text, extra, other, 1) + 2;
+    set('bubble-width', width + 'px');
+    set('bubble-height', height + 'px');
+    el.dataset.boxBubble = '';
   }
   if (kind === 'Text') {
     set('width', call('measure', style, text, 0) + 'px');
@@ -124,6 +161,8 @@ function draw(module: BoxModule, el: HTMLElement | SVGSVGElement, kind: string) 
   const start = call('widget', ...args);
   if (!start) {
     delete el.dataset.boxSizing;
+    delete el.dataset.boxPill;
+    delete el.dataset.boxBubble;
     delete el.dataset.lvgl;
     return;
   }

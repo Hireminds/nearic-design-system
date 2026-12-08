@@ -15,9 +15,14 @@ function native<T extends HTMLElement | SVGSVGElement, P extends object>(
 }
 
 export * from '@nearic/ui-core';
+export * from './src/ChatBubble/index.js';
 export * from './src/DecisionActions/index.js';
 export * from './src/NetworkRow/index.js';
+export * from './src/NotificationOrb/index.js';
+export * from './src/PageDots/index.js';
+export * from './src/VoiceBar/index.js';
 export * from './src/VolumeControl/index.js';
+export * from './src/WaitingPill/index.js';
 export const Button: typeof core.Button = native('Button', core.Button);
 export const Card: typeof core.Card = native('Card', core.Card);
 export const Icon: typeof core.Icon = native('Icon', core.Icon);

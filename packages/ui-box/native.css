@@ -4,6 +4,14 @@
     max-inline-size: 100%;
     min-block-size: var(--box-status-height);
   }
+  [data-box-pill] {
+    inline-size: min(100%, var(--box-pill-width));
+    block-size: var(--size-touch);
+  }
+  [data-box-bubble] {
+    inline-size: min(254px, var(--box-bubble-width));
+    min-block-size: var(--box-bubble-height);
+  }
   [data-lvgl=StatusIndicator] {
     white-space: nowrap;
     overflow: hidden;
@@ -25,8 +33,8 @@
     background-clip: border-box;
     image-rendering: pixelated;
   }
-  [data-lvgl]:is(.nr-button,.nr-card,.nr-progress,.nr-slider) { background-color: transparent; }
-  [data-lvgl]:is(.nr-text,.nr-link,.nr-button) {
+  [data-lvgl]:is(.nr-button,.nr-card,.nr-progress,.nr-slider,.nr-orb,.nr-waiting-pill,.nr-chat-bubble) { background-color: transparent; }
+  [data-lvgl]:is(.nr-text,.nr-link,.nr-button,.nr-waiting-pill,.nr-chat-bubble) {
     -webkit-text-fill-color: transparent;
     text-decoration: none;
   }
@@ -34,7 +42,8 @@
     min-inline-size: min(100%, calc(var(--box-label-width) + 2 * var(--space-inset)));
   }
   [data-lvgl=Link] { min-inline-size: min(100%, var(--box-label-width)); display: inline-flex; min-block-size: var(--size-touch); align-items: center; }
-  [data-lvgl]:is(.nr-icon,.nr-button,.nr-link,.nr-status,.nr-network,.nr-decision) > * { opacity: 0; }
+  [data-lvgl]:is(.nr-icon,.nr-button,.nr-link,.nr-status,.nr-network,.nr-decision,.nr-voice-bar,.nr-waiting-pill,.nr-page-dots,.nr-chat-bubble) > * { opacity: 0; }
+  [data-lvgl=NotificationOrb] > :not([data-orb-pulse]) { opacity: 0; }
   [data-lvgl=Switch]::before, [data-lvgl=Switch]::after { display: none; }
   [data-lvgl=Progress].nr-progress, [data-lvgl=Slider].nr-slider { appearance: none; }
   [data-lvgl=Progress]::-webkit-progress-bar { opacity: 0; }
@@ -44,9 +53,10 @@
   [data-lvgl=Slider]::-moz-range-track { opacity: 0; }
   [data-lvgl=DecisionActions]:has(button:enabled:active) { opacity: .8; }
   [data-lvgl=DecisionActions].nr-decision > button:first-child { flex: 0 0 var(--box-secondary); }
-  [data-lvgl=DecisionActions] > button:focus-visible {
+  [data-lvgl]:is(.nr-decision,.nr-voice-bar,.nr-page-dots) > button:focus-visible {
     opacity: 1;
     background: transparent;
     -webkit-text-fill-color: transparent;
   }
+  [data-lvgl]:is(.nr-orb,.nr-waiting-pill,.nr-chat-bubble):enabled:active { opacity: .82; }
 }

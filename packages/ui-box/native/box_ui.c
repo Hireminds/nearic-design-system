@@ -1,4 +1,5 @@
 #include "box_ui.h"
+#include <stdio.h>
 #include <string.h>
 #include "box_icons.inc"
 
@@ -277,4 +278,236 @@ box_decisions_t box_decisions(lv_obj_t *parent, const lv_font_t *font,
         lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
     }
     return result;
+}
+
+static lv_obj_t *add_work_dots(lv_obj_t *parent, int32_t dot_size, int32_t gap)
+{
+    lv_obj_t *dots = container(parent);
+    lv_obj_set_flex_flow(dots, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(dots, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_gap(dots, gap, 0);
+    for (int i = 0; i < 3; ++i) {
+        lv_obj_t *dot = container(dots);
+        lv_obj_set_size(dot, dot_size, dot_size);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        fill(dot, BOX_COLORS_ACCENT, 0);
+    }
+    return dots;
+}
+
+lv_obj_t *box_orb(lv_obj_t *parent, const char *icon_name, int32_t count, const lv_font_t *badge_font)
+{
+    lv_obj_t *button = control(parent);
+    lv_obj_set_size(button, BOX_SIZE_TOUCH, BOX_SIZE_TOUCH);
+    lv_obj_set_style_radius(button, 0, 0);
+    lv_obj_add_flag(button, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+
+    lv_obj_t *face = container(button);
+    lv_obj_set_size(face, BOX_SIZE_CONTROL, BOX_SIZE_CONTROL);
+    lv_obj_set_style_radius(face, LV_RADIUS_CIRCLE, 0);
+    fill(face, BOX_COLORS_ACCENT_SURFACE, 0);
+    lv_obj_set_style_border_width(face, 1, 0);
+    lv_obj_set_style_border_color(face, lv_color_hex(BOX_COLORS_ACCENT), 0);
+    lv_obj_set_style_border_opa(face, LV_OPA_30, 0);
+    lv_obj_set_style_outline_width(face, 2, 0);
+    lv_obj_set_style_outline_color(face, lv_color_hex(BOX_COLORS_CANVAS), 0);
+    lv_obj_set_style_outline_opa(face, LV_OPA_COVER, 0);
+    lv_obj_center(face);
+
+    box_icon_size_t icon_size = (icon_name && strcmp(icon_name, "message") == 0) ? BOX_SMALL : BOX_LARGE;
+    lv_obj_t *icon = box_icon(face, icon_name, icon_size, BOX_COLORS_ACCENT);
+    if (!icon) {
+        lv_obj_delete(button);
+        return NULL;
+    }
+    lv_obj_center(icon);
+
+    if (count > 0 && badge_font) {
+        char buf[8];
+        if (count > 99) strcpy(buf, "99+");
+        else snprintf(buf, sizeof buf, "%d", (int)count);
+        lv_obj_t *badge = container(button);
+        lv_obj_set_size(badge, LV_SIZE_CONTENT, 17);
+        lv_obj_set_style_min_width(badge, 17, 0);
+        lv_obj_set_style_pad_hor(badge, count > 9 ? 4 : 3, 0);
+        lv_obj_set_style_radius(badge, LV_RADIUS_CIRCLE, 0);
+        fill(badge, BOX_COLORS_ACCENT, 0);
+        lv_obj_set_style_outline_width(badge, 2, 0);
+        lv_obj_set_style_outline_color(badge, lv_color_hex(BOX_COLORS_CANVAS), 0);
+        lv_obj_set_style_outline_opa(badge, LV_OPA_COVER, 0);
+        lv_obj_align(badge, LV_ALIGN_TOP_RIGHT, -1, 1);
+        lv_obj_t *num = box_text(badge, buf, badge_font, BOX_COLORS_ON_ACCENT);
+        lv_obj_center(num);
+    }
+    return button;
+}
+
+static const uint8_t default_voice_heights[BOX_VOICE_BARS] = {6, 12, 18, 22, 15, 24, 17, 11, 6};
+static const lv_opa_t default_voice_opa[BOX_VOICE_BARS] = {140, 191, 230, 255, 255, 255, 230, 191, 140};
+
+box_voice_bar_t box_voice_bar(lv_obj_t *parent)
+{
+    box_voice_bar_t result = {0};
+    result.row = container(parent);
+    lv_obj_set_size(result.row, lv_pct(100), BOX_SIZE_PRIMARY);
+    lv_obj_set_flex_flow(result.row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(result.row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_gap(result.row, BOX_SPACE_COMPACT, 0);
+
+    result.open = control(result.row);
+    lv_obj_set_flex_grow(result.open, 1);
+    lv_obj_set_height(result.open, BOX_SIZE_TOUCH);
+    lv_obj_set_style_pad_left(result.open, BOX_SIZE_TOUCH, 0);
+    lv_obj_set_flex_flow(result.open, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(result.open, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_gap(result.open, 4, 0);
+
+    for (int i = 0; i < BOX_VOICE_BARS; ++i) {
+        lv_obj_t *bar = container(result.open);
+        lv_obj_set_size(bar, 3, default_voice_heights[i]);
+        lv_obj_set_style_radius(bar, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(bar, lv_color_hex(BOX_COLORS_ACCENT), 0);
+        lv_obj_set_style_bg_opa(bar, default_voice_opa[i], 0);
+        result.bars[i] = bar;
+    }
+
+    result.stop = control(result.row);
+    lv_obj_set_size(result.stop, BOX_SIZE_TOUCH, BOX_SIZE_TOUCH);
+    lv_obj_set_style_radius(result.stop, LV_RADIUS_CIRCLE, 0);
+
+    lv_obj_t *face = container(result.stop);
+    lv_obj_set_size(face, 32, 32);
+    lv_obj_set_style_radius(face, LV_RADIUS_CIRCLE, 0);
+    fill(face, BOX_COLORS_SURFACE, 0);
+    lv_obj_set_style_border_width(face, 1, 0);
+    lv_obj_set_style_border_color(face, lv_color_hex(BOX_COLORS_TEXT), 0);
+    lv_obj_set_style_border_opa(face, 31, 0);
+    lv_obj_center(face);
+
+    lv_obj_t *icon = box_icon(face, "stop", BOX_SMALL, BOX_COLORS_TEXT_SECONDARY);
+    if (icon) lv_obj_center(icon);
+    return result;
+}
+
+void box_voice_bar_set_levels(const box_voice_bar_t *bar, const uint8_t levels[BOX_VOICE_BARS])
+{
+    if (!bar || !levels) return;
+    for (int i = 0; i < BOX_VOICE_BARS; ++i) {
+        if (!bar->bars[i]) continue;
+        int32_t h = levels[i];
+        if (h < 4) h = 4;
+        if (h > 24) h = 24;
+        lv_obj_set_height(bar->bars[i], h);
+    }
+}
+
+lv_obj_t *box_waiting_pill(lv_obj_t *parent, const char *label, const char *working_label,
+                           const lv_font_t *control_font, const lv_font_t *label_font)
+{
+    if (!label || !*label || !control_font || !label_font) return NULL;
+    lv_obj_t *button = control(parent);
+    lv_obj_set_size(button, LV_SIZE_CONTENT, BOX_SIZE_TOUCH);
+    lv_obj_set_style_radius(button, LV_RADIUS_CIRCLE, 0);
+
+    lv_obj_t *pill = container(button);
+    lv_obj_set_size(pill, LV_SIZE_CONTENT, BOX_SIZE_CONTROL);
+    lv_obj_set_style_radius(pill, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(pill, lv_color_mix(lv_color_hex(BOX_COLORS_SURFACE), lv_color_hex(BOX_COLORS_CANVAS), LV_OPA_80), 0);
+    lv_obj_set_style_bg_opa(pill, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(pill, 1, 0);
+    lv_obj_set_style_border_color(pill, lv_color_hex(BOX_COLORS_TEXT), 0);
+    lv_obj_set_style_border_opa(pill, 28, 0);
+    lv_obj_set_style_pad_left(pill, 13, 0);
+    lv_obj_set_style_pad_right(pill, 10, 0);
+    lv_obj_set_flex_flow(pill, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(pill, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_gap(pill, 6, 0);
+    lv_obj_center(pill);
+
+    if (working_label && *working_label) {
+        add_work_dots(pill, 4, 3);
+        box_text(pill, working_label, label_font, BOX_COLORS_MUTED);
+        box_text(pill, "·", label_font, BOX_COLORS_MUTED);
+    } else {
+        lv_obj_t *dot = container(pill);
+        lv_obj_set_size(dot, 6, 6);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        fill(dot, BOX_COLORS_ACCENT, 0);
+    }
+
+    box_text(pill, label, control_font, BOX_COLORS_TEXT);
+    box_icon(pill, "next", BOX_SMALL, BOX_COLORS_MUTED);
+    return button;
+}
+
+lv_obj_t *box_page_dots(lv_obj_t *parent, int32_t count, int32_t active, int32_t accent_index)
+{
+    if (count < 1) return NULL;
+    lv_obj_t *row = container(parent);
+    lv_obj_set_size(row, LV_SIZE_CONTENT, 34);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_gap(row, BOX_SIZE_INDICATOR, 0);
+
+    for (int32_t i = 0; i < count; ++i) {
+        lv_obj_t *dot = container(row);
+        lv_obj_set_size(dot, BOX_SIZE_INDICATOR, BOX_SIZE_INDICATOR);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        uint32_t color = (i == active) ? BOX_COLORS_TEXT
+                       : (i == accent_index) ? BOX_COLORS_ACCENT
+                       : 0x626566;
+        fill(dot, color, 0);
+    }
+    return row;
+}
+
+lv_obj_t *box_chat_bubble(lv_obj_t *parent, const char *text, box_bubble_dir_t dir,
+                          bool clickable, const char *action_label, const char *action_icon,
+                          uint32_t action_color, const lv_font_t *body_font, const lv_font_t *label_font)
+{
+    if (!text || !body_font) return NULL;
+    lv_obj_t *bubble = clickable ? control(parent) : container(parent);
+    lv_obj_set_size(bubble, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_style_min_height(bubble, BOX_SIZE_TOUCH, 0);
+    lv_obj_set_style_max_width(bubble, 254, 0);
+    lv_obj_set_style_radius(bubble, 18, 0);
+    lv_obj_set_style_pad_ver(bubble, 9, 0);
+    lv_obj_set_style_pad_hor(bubble, 13, 0);
+    lv_obj_set_flex_flow(bubble, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(bubble, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_style_pad_gap(bubble, 4, 0);
+    fill(bubble, dir == BOX_BUBBLE_OUTGOING ? BOX_COLORS_MESSAGE_SENT : BOX_COLORS_SURFACE, 0);
+
+    lv_obj_t *msg = box_text(bubble, text, body_font, BOX_COLORS_TEXT);
+    lv_obj_set_style_max_width(msg, 228, 0);
+    lv_label_set_long_mode(msg, LV_LABEL_LONG_MODE_WRAP);
+
+    if (action_label && *action_label && label_font) {
+        lv_obj_t *meta = container(bubble);
+        lv_obj_set_flex_flow(meta, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(meta, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_gap(meta, 4, 0);
+        bool trailing = action_icon && strcmp(action_icon, "next") == 0;
+        if (action_icon && *action_icon && !trailing) {
+            box_icon(meta, action_icon, BOX_SMALL, action_color);
+        }
+        box_text(meta, action_label, label_font, action_color);
+        if (action_icon && *action_icon && trailing) {
+            box_icon(meta, action_icon, BOX_SMALL, action_color);
+        }
+    }
+    return bubble;
+}
+
+lv_obj_t *box_activity(lv_obj_t *parent, const char *text, const lv_font_t *font, bool running)
+{
+    if (!text || !font) return NULL;
+    lv_obj_t *row = container(parent);
+    lv_obj_set_size(row, LV_SIZE_CONTENT, BOX_SIZE_TOUCH);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_gap(row, BOX_SPACE_GAP, 0);
+    if (running) add_work_dots(row, 4, 4);
+    box_text(row, text, font, BOX_COLORS_MUTED);
+    return row;
 }
