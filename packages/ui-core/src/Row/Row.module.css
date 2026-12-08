@@ -1,2 +1,12 @@
-.root { display: flex; gap: var(--space-gap); min-inline-size: 0; }
-.root { flex-wrap: wrap; align-items: center; }
+.root {
+  --box-direction: initial;
+  --box-wrap: initial;
+  --box-align: initial;
+  --box-gap: initial;
+  display: flex;
+  min-inline-size: 0;
+  gap: var(--box-gap, var(--space-gap));
+  flex-direction: var(--box-direction, row);
+  flex-wrap: var(--box-wrap, wrap);
+  align-items: var(--box-align, center);
+}

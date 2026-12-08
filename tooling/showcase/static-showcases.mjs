@@ -50,8 +50,13 @@ export async function buildShowcases({ components, propsFile, outDir, previewCla
         'const Example=createExamples(csf,' + quote({ component, previewClass, locales, propModel, index }) + ')',
         'export const element=(id,lang,snapshot=false,host)=> <Example {...{id,lang,snapshot,host}} />',
         'export function mountShowcase(host) {',
-        '  const root=hydrateRoot(host.querySelector("[data-nearic-island]"),element(host.dataset.story,host.dataset.lang,false,host),{identifierPrefix:host.dataset.prefix});',
-        '  return ()=>root.unmount()',
+        '  const roots=[hydrateRoot(host.querySelector("[data-nearic-island]"),element(host.dataset.story,host.dataset.lang,false,host),{identifierPrefix:host.dataset.prefix})];',
+        '  const page=host.closest("[data-component-page]");',
+        '  if(page){for(const snap of page.querySelectorAll("[data-snapshot-story]")){',
+        '    const box=snap.querySelector(' + quote('.' + previewClass) + ');const sid=snap.dataset.snapshotStory;',
+        '    if(box&&sid)roots.push(hydrateRoot(box,element(sid,host.dataset.lang,true),{identifierPrefix:"sample-"+sid+"-"}));',
+        '  }}',
+        '  return ()=>{for(const root of roots)root.unmount()}',
         '}',
       ].join('\n') };
     });
@@ -88,7 +93,7 @@ export async function buildShowcases({ components, propsFile, outDir, previewCla
       const primaryId = index[0].id;
       const states = index.map(({id:storyId,name}) => {
         const htmlByLocale = Object.fromEntries(Object.keys(locales).map(lang => [lang,
-          renderToStaticMarkup(element(storyId,lang,true), {identifierPrefix:'sample-'+storyId+'-'})]));
+          renderToString(element(storyId,lang,true), {identifierPrefix:'sample-'+storyId+'-'})]));
         return {id:storyId, name, html:htmlByLocale.ru, htmlByLocale};
       });
       const liveHTML = {};

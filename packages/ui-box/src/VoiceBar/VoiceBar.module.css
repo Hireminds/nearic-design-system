@@ -1,0 +1,64 @@
+.root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-compact);
+  width: 100%;
+  height: var(--size-primary);
+}
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-touch);
+  padding: 0 0 0 var(--size-touch);
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.open:focus-visible {
+  outline: var(--size-focus) solid var(--colors-focus);
+  outline-offset: -2px;
+}
+.open:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+.stop {
+  flex: none;
+}
+.wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  color: var(--colors-accent);
+}
+.wave i {
+  display: block;
+  width: 3px;
+  border-radius: 99px;
+  background: currentColor;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .root[data-playing="true"]:not([data-levels]) .wave i {
+    animation: voice-eq-bounce .86s ease-in-out infinite alternate;
+  }
+  .root[data-playing="true"]:not([data-levels]) .wave i:nth-child(2) { animation-duration: .72s; animation-delay: -.18s; }
+  .root[data-playing="true"]:not([data-levels]) .wave i:nth-child(3) { animation-duration: .82s; animation-delay: -.42s; }
+  .root[data-playing="true"]:not([data-levels]) .wave i:nth-child(4) { animation-duration: .66s; animation-delay: -.26s; }
+  .root[data-playing="true"]:not([data-levels]) .wave i:nth-child(5) { animation-duration: .94s; animation-delay: -.54s; }
+  .root[data-playing="true"]:not([data-levels]) .wave i:nth-child(6) { animation-duration: .74s; animation-delay: -.12s; }
+  .root[data-playing="true"]:not([data-levels]) .wave i:nth-child(7) { animation-duration: .88s; animation-delay: -.38s; }
+  .root[data-playing="true"]:not([data-levels]) .wave i:nth-child(8) { animation-duration: .70s; animation-delay: -.62s; }
+  .root[data-playing="true"]:not([data-levels]) .wave i:nth-child(9) { animation-duration: .92s; animation-delay: -.22s; }
+}
+@keyframes voice-eq-bounce {
+  0% { transform: scaleY(.36); }
+  100% { transform: scaleY(1); }
+}

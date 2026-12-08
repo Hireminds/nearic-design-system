@@ -18,6 +18,11 @@
   cursor: pointer;
 }
 .root[data-variant=secondary] { background: var(--colors-action); color: var(--colors-on-action); }
+.root[data-variant=tinted] {
+  background: var(--colors-accent-surface);
+  color: var(--colors-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--colors-accent) 30%, transparent);
+}
 .root[data-variant=quiet] { background: transparent; color: var(--colors-muted); }
 .root[data-variant=destructive] { background: var(--colors-destructive); color: var(--colors-on-destructive); }
 .root:not(:disabled):active { transform: translateY(1px); }

@@ -1,0 +1,12 @@
+{
+  "id": "box-waiting",
+  "name": "Капсула ожидания",
+  "group": "Состояния",
+  "summary": "Тёмно-графитовая капсула на базе ActivityDots, Text и Icon для сессии, ожидающей ответа.",
+  "uses": [
+    "activity-dots",
+    "icon",
+    "text",
+    "button"
+  ]
+}

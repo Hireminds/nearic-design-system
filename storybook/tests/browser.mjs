@@ -24,36 +24,37 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404).end(); }
 });
 
-// A pill has circular ends with a straight middle. 50% on an oblong track
-// instead produces an ellipse whose horizontal and vertical radii differ.
-function radiusInPixels(raw, width, height) {
-  const [x, y = x] = raw.split(/\s+/);
-  const length = (token, basis) => parseFloat(token) * (token.endsWith('%') ? basis / 100 : 1);
-  const rx = length(x, width), ry = length(y, height);
-  const clamp = Math.min(1, width / (2 * rx), height / (2 * ry));
-  return [rx * clamp, ry * clamp];
-}
-
+// Inspect the actual LVGL pixels, including the transparent touch padding.
 async function checkSwitchShape(control) {
-  const measure = await control.evaluate(input => {
-    const style = getComputedStyle(input), rail = getComputedStyle(input, '::before'), knob = getComputedStyle(input, '::after');
-    const bounds = input.getBoundingClientRect();
+  await expect(control).toHaveAttribute('data-lvgl', 'Switch');
+  const measure = await control.evaluate(async input => {
+    const style = getComputedStyle(input);
+    const image = new Image();
+    image.src = style.backgroundImage.slice(5, -2);
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const pixel = (x,y) => [...ctx.getImageData(x,y,1,1).data];
+    const mid = Math.floor(image.height / 2);
+    const track = pixel(input.checked ? 13 : image.width - 13, mid);
+    const thumb = [];
+    for (let x = 0; x < image.width; x++) {
+      const p = pixel(x, mid);
+      if (p[3] > 240 && Math.abs(p[0] - track[0]) > 50) thumb.push(x);
+    }
     return {
-      hitWidth: bounds.width, hitHeight: bounds.height, opacity: Number(style.opacity),
-      railWidth: parseFloat(rail.width), railHeight: parseFloat(rail.height), railLeft: parseFloat(rail.left), railRight: parseFloat(rail.right),
-      railRadius: rail.borderTopLeftRadius,
-      thumbWidth: parseFloat(knob.width), thumbHeight: parseFloat(knob.height), thumbRadius: knob.borderTopLeftRadius,
-      thumbLeft: parseFloat(knob.left), thumbRight: parseFloat(knob.right), trackColor: rail.backgroundColor,
+      hitWidth: input.offsetWidth, hitHeight: input.offsetHeight, opacity: Number(style.opacity),
+      trackColor: track.join(','), thumbWidth: thumb.length, thumbLeft: thumb[0],
+      thumbRight: image.width - thumb.at(-1) - 1,
+      corner: pixel(2, mid - 12)[3], edge: pixel(2, mid)[3],
     };
   });
-  const { hitWidth, hitHeight, railWidth, railHeight, railRadius, thumbWidth, thumbHeight } = measure;
-  assert(hitWidth >= 44 && hitHeight >= 44, 'Switch hit target must be at least 44 × 44 CSS px');
-  assert(railWidth > railHeight && railHeight > thumbHeight, 'Rail must enclose the thumb and allow travel');
-  const [rx, ry] = radiusInPixels(railRadius, railWidth, railHeight);
-  assert(Math.abs(rx - ry) < 0.5 && Math.abs(ry - railHeight / 2) < 0.5,
-    'Switch rail must have circular capsule ends; got ' + railWidth + ' × ' + railHeight + ' px with radius ' + railRadius);
-  assert.equal(thumbWidth, 20); assert.equal(thumbHeight, 20);
-  assert.deepEqual(radiusInPixels(measure.thumbRadius, thumbWidth, thumbHeight), [10, 10]);
+  assert(measure.hitWidth >= 44 && measure.hitHeight >= 44);
+  assert(measure.corner < 20 && measure.edge > 240, 'Rounded rail ends');
+  assert(Math.abs(measure.thumbWidth - 20) <= 2, JSON.stringify(measure));
   return measure;
 }
 
@@ -112,8 +113,51 @@ try {
     await expect(page.getByRole('heading', { name: 'Пример TSX' })).toBeVisible();
     await expect(page.locator('pre').filter({ hasText: 'from' }).first()).toContainText('@nearic/ui-box');
     await direct(story.id);
+    const native = component === "VolumeControl" ? ".nr-volume canvas" : `[data-lvgl="${component}"]`;
+    await expect(page.locator(native).first(), component + " renders through LVGL").toBeVisible();
+    if (component === 'DecisionActions') {
+      const pair = page.locator(native).first();
+      assert.ok(await pair.evaluate(row => row.offsetWidth === row.closest('.nr-stack').clientWidth),
+        'The choice pair uses the full sample width so both captions fit');
+    }
     await expect(page.locator('#storybook-root [data-family="box"][data-platform="box"]').first()).toBeVisible();
   }
+
+  for (const state of ['online', 'offline']) {
+    await direct('box-statusindicator--' + state);
+    const status = page.locator('[data-lvgl="StatusIndicator"]').first();
+    await expect(status).toBeVisible();
+    const width = await status.evaluate(el => el.offsetWidth);
+    await page.addStyleTag({ content: '.nr-status .nr-text { font: 10px Arial !important; }' });
+    const bounds = await status.evaluate(async el => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const image = new Image();
+      image.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+      const ink = [];
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i]) ink.push(Math.floor(i / 4) % image.width);
+      }
+      return { width: el.offsetWidth, left: Math.min(...ink), right: Math.max(...ink) };
+    });
+    assert.equal(bounds.width, width, 'Browser fonts must not shrink the LVGL status');
+    assert.ok(bounds.left > 0 && bounds.right < width - 1 && bounds.right > width / 2,
+      'Both the dot and the last glyph fit inside the frame');
+  }
+
+  await direct('box-progress--indeterminate');
+  const progress = page.locator('[data-lvgl="Progress"]');
+  await expect(progress).toBeVisible();
+  const unknown = await progress.evaluate(el => getComputedStyle(el).backgroundImage);
+  await direct('box-progress--empty');
+  await expect(progress).toBeVisible();
+  assert.notEqual(await progress.evaluate(el => getComputedStyle(el).backgroundImage), unknown);
 
   await page.goto(catalog);
   const items = await page.evaluate(() => ['atoms','components'].flatMap(section =>
@@ -149,7 +193,10 @@ try {
   await expect(lock).not.toBeChecked();
   await expect(slider).toBeEnabled();
   await slider.focus();
+  await expect(slider).toHaveAttribute('data-lvgl', 'Slider');
+  const previousFrame = await slider.evaluate(el => getComputedStyle(el).backgroundImage);
   await slider.press('ArrowRight');
+  await expect.poll(() => slider.evaluate(el => getComputedStyle(el).backgroundImage)).not.toBe(previousFrame);
   await expect(sliderControl).toHaveValue('65');
   await sliderControl.press('Home');
   await expect(slider).toHaveValue('0');
@@ -232,9 +279,30 @@ try {
 
   await page.goto(catalog + '?lang=en#box/components/box-volume');
   const volume = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const frame = volume.locator('canvas');
+  await expect(frame).toBeVisible();
+  await expect(frame).toHaveCSS('image-rendering', 'pixelated');
+  const pixels = () => frame.evaluate(canvas => {
+    const context = canvas.getContext('2d');
+    const row = context.getImageData(0, 63, canvas.width, 1).data;
+    const accent = getComputedStyle(canvas).getPropertyValue('--colors-accent').trim();
+    let filled = 0;
+    for (let i = 0; i < row.length; i += 4) {
+      const rgb = (row[i] << 16) | (row[i + 1] << 8) | row[i + 2];
+      if (rgb === Number.parseInt(accent.slice(1), 16)) filled++;
+    }
+    return filled;
+  });
+  await expect.poll(pixels).toBeGreaterThan(0);
+  const initialFill = await pixels();
   await volume.getByRole('button', { name: 'Прибавить громкость' }).click();
   const level = volume.getByRole('slider', { name: 'Level', exact: true });
   await expect(level).toHaveValue('70');
+  await expect.poll(pixels).toBeGreaterThan(initialFill);
+  await level.press('End');
+  await expect(volume.getByRole('button', { name: 'Прибавить громкость' })).toBeDisabled();
+  await volume.getByRole('button', { name: 'Убавить громкость' }).press('Enter');
+  await expect(level).toHaveValue('90');
   await level.press('Home');
   await level.press('ArrowRight');
   await expect(volume.locator('.nr-volume output')).toHaveText('1%');
@@ -246,6 +314,7 @@ try {
   await expect(page.locator('.nearic-demo-layout')).toHaveCount(0);
   const card = page.locator('.nr-card.nr-volume');
   await expect(card).toBeVisible();
+  await expect(card.locator('canvas')).toBeVisible();
   for (const button of await card.getByRole('button').all()) {
     const bounds = await button.boundingBox();
     assert(bounds && bounds.height >= 44 && bounds.width >= 44);
@@ -299,8 +368,117 @@ try {
   await page.locator('#control-checked').press('Space'); await expect(managerSwitch).toBeChecked();
   await managerSwitch.click(); await expect(page.locator('#control-checked')).not.toBeChecked();
   await page.locator('#control-disabled').press('Space'); await expect(managerSwitch).toBeDisabled();
+
+  // Verify live C/LVGL animations, bleed (no badge/pulse clipping), touch targets at 320px, and reduced-motion pause.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const canvasHash = locator => locator.evaluate(canvas => {
+    const ctx = canvas.getContext('2d');
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let hash = 2166136261;
+    let nonEmpty = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 0) nonEmpty++;
+      hash = Math.imul(hash ^ data[i] ^ (data[i + 1] << 8) ^ (data[i + 2] << 16) ^ (data[i + 3] << 24), 16777619);
+    }
+    return { hash: hash >>> 0, nonEmpty, width: canvas.width, height: canvas.height };
+  });
+
+  await page.goto(catalog + '?lang=en#box/atoms/badge');
+  const badgeDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  await expect(badgeDemo.locator('.nr-badge[data-lvgl="Badge"]')).toBeVisible();
+  await expect(badgeDemo.getByRole('switch', { name: 'Outlined', exact: true })).toBeVisible();
+
+  await page.goto(catalog + '#box/atoms/activity-dots');
+  const dotsDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const dotsCanvas = dotsDemo.locator('.nr-activity-dots[data-lvgl="ActivityDots"] canvas.nr-lvgl-canvas');
+  await expect(dotsCanvas).toBeVisible();
+  const dotsA = await canvasHash(dotsCanvas);
+  assert(dotsA.nonEmpty > 0, 'ActivityDots canvas must render visible pixels');
+  await page.waitForTimeout(260);
+  const dotsB = await canvasHash(dotsCanvas);
+  assert.notEqual(dotsA.hash, dotsB.hash, 'Active ActivityDots must animate frames over time');
+  await dotsDemo.getByRole('switch', { name: 'Активен', exact: true }).click();
+  await page.waitForTimeout(80);
+  const dotsStillA = await canvasHash(dotsCanvas);
+  await page.waitForTimeout(240);
+  const dotsStillB = await canvasHash(dotsCanvas);
+  assert.equal(dotsStillA.hash, dotsStillB.hash, 'Inactive ActivityDots must stop animating');
+
+  await page.goto(catalog + '#box/components/box-orb');
+  const orbDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const orbCanvas = orbDemo.locator('.nr-orb[data-lvgl="NotificationOrb"] canvas.nr-lvgl-canvas');
+  await expect(orbCanvas).toBeVisible();
+  await expect(page.locator('.story-snapshot .nr-orb[data-lvgl="NotificationOrb"] canvas.nr-lvgl-canvas').first()).toBeVisible();
+  const orbA = await canvasHash(orbCanvas);
+  assert(orbA.width === 64 && orbA.height === 64, 'NotificationOrb canvas must include 10px bleed around 44px button');
+  await page.waitForTimeout(260);
+  const orbB = await canvasHash(orbCanvas);
+  assert.notEqual(orbA.hash, orbB.hash, 'Pulsing NotificationOrb must animate frames over time');
+  await orbDemo.getByRole('switch', { name: 'Пульс', exact: true }).click();
+  await page.waitForTimeout(80);
+  const orbStillA = await canvasHash(orbCanvas);
+  await page.waitForTimeout(240);
+  const orbStillB = await canvasHash(orbCanvas);
+  assert.equal(orbStillA.hash, orbStillB.hash, 'NotificationOrb must stop animating when pulse is false');
+
+  await page.goto(catalog + '#box/components/box-voice');
+  const voiceDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const voiceCanvas = voiceDemo.locator('.nr-voice-bar[data-lvgl="VoiceBar"] canvas.nr-lvgl-canvas');
+  await expect(voiceCanvas).toBeVisible();
+  const voiceA = await canvasHash(voiceCanvas);
+  await page.waitForTimeout(260);
+  const voiceB = await canvasHash(voiceCanvas);
+  assert.notEqual(voiceA.hash, voiceB.hash, 'Playing VoiceBar must animate wave bars over time');
+  await voiceDemo.getByRole('switch', { name: 'Озвучивается', exact: true }).click();
+  await page.waitForTimeout(80);
+  const voiceStillA = await canvasHash(voiceCanvas);
+  await page.waitForTimeout(240);
+  const voiceStillB = await canvasHash(voiceCanvas);
+  assert.equal(voiceStillA.hash, voiceStillB.hash, 'Paused VoiceBar must stop animating');
+
+  await page.goto(catalog + '#box/components/box-waiting');
+  const waitingDemo = page.locator('[data-nearic-live][data-live-ready="true"]');
+  const waitingCanvas = waitingDemo.locator('.nr-waiting-pill[data-lvgl="WaitingPill"] canvas.nr-lvgl-canvas');
+  await expect(waitingCanvas).toBeVisible();
+  const waitA = await canvasHash(waitingCanvas);
+  await page.waitForTimeout(260);
+  const waitB = await canvasHash(waitingCanvas);
+  assert.notEqual(waitA.hash, waitB.hash, 'Active WaitingPill must animate ActivityDots over time');
+  await waitingDemo.getByRole('switch', { name: 'Блокировка', exact: true }).click();
+  await page.waitForTimeout(80);
+  const waitLockedA = await canvasHash(waitingCanvas);
+  await page.waitForTimeout(240);
+  const waitLockedB = await canvasHash(waitingCanvas);
+  assert.equal(waitLockedA.hash, waitLockedB.hash, 'Disabled WaitingPill must stop animating');
+
+  // Verify reduced-motion stops live animation immediately.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(catalog + '#box/components/box-orb');
+  const reducedOrb = page.locator('[data-nearic-live][data-live-ready="true"] .nr-orb[data-lvgl="NotificationOrb"] canvas.nr-lvgl-canvas');
+  await expect(reducedOrb).toBeVisible();
+  await page.waitForTimeout(80);
+  const redA = await canvasHash(reducedOrb);
+  await page.waitForTimeout(240);
+  const redB = await canvasHash(reducedOrb);
+  assert.equal(redA.hash, redB.hash, 'prefers-reduced-motion: reduce must disable orb pulse animation');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // Verify 44x44 touch targets at 320x240 for all new BOX interactive blocks.
+  await page.setViewportSize({ width: 320, height: 240 });
+  for (const storyId of ['box-notificationorb--questions', 'box-voicebar--speaking', 'box-waitingpill--with-work', 'box-pagedots--sessions', 'box-chatbubble--question']) {
+    await direct(storyId);
+    await expect(page.getByRole('button').first()).toBeVisible();
+    const buttons = await page.getByRole('button').all();
+    assert(buttons.length > 0, 'Expected interactive buttons in ' + storyId);
+    for (const button of buttons) {
+      const bounds = await button.boundingBox();
+      assert(bounds && bounds.height >= 44 && bounds.width >= 44, `Touch target < 44x44 in ${storyId}: ${JSON.stringify(bounds)}`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 960 });
+
   assert.deepEqual(errors, []);
-  console.log(components.length + ' typed components with Docs, catalog links and live samples. Switch geometry, long SSID at 320px, keyboard, disabled states and Controls passed.');
+  console.log(components.length + ' typed components with Docs, catalog links, live C/LVGL animations and samples passed.');
   await context.close();
 } finally {
   await browser?.close();

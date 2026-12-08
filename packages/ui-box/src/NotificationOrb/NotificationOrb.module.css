@@ -1,0 +1,43 @@
+.root {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  overflow: visible;
+  vertical-align: middle;
+}
+.button {
+  position: relative;
+  z-index: 1;
+}
+.badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.badge[data-wide="true"] {
+  right: -2px;
+}
+.pulse {
+  position: absolute;
+  inline-size: var(--size-control);
+  block-size: var(--size-control);
+  border-radius: 50%;
+  border: 2px solid var(--colors-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .root[data-pulse="true"] .pulse {
+    animation: orb-ring 2.6s cubic-bezier(.22, .68, .28, 1) infinite;
+  }
+}
+@keyframes orb-ring {
+  0% { transform: scale(.96); opacity: 0; }
+  12% { transform: scale(1.04); opacity: .68; }
+  58% { transform: scale(1.44); opacity: 0; }
+  100% { transform: scale(1.44); opacity: 0; }
+}

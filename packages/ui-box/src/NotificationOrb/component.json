@@ -1,0 +1,11 @@
+{
+  "id": "box-orb",
+  "name": "Значок уведомлений",
+  "group": "Состояния",
+  "summary": "Круглая кнопка уведомлений на базе IconButton(tinted) и Badge(outlined) со спокойным пульсом для BOX.",
+  "uses": [
+    "icon-button",
+    "icon",
+    "badge"
+  ]
+}
